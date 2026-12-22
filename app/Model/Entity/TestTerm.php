@@ -9,7 +9,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Gedmo\Mapping\Annotation as Gedmo;
-use DateTime;
+use DateTimeImmutable;
 use JsonSerializable;
 
 /**
@@ -49,26 +49,30 @@ class TestTerm implements JsonSerializable
 
     /**
      * Time when the test is supposed to start.
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $scheduledAt = null;
 
     /**
      * Time when the test was actually started.
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $startedAt = null;
 
     /**
      * Time when the test was finished.
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $finishedAt = null;
 
     /**
      * Time when the test was move to archive (students no longer see the results).
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $archivedAt = null;
 
     /**
@@ -104,19 +108,19 @@ class TestTerm implements JsonSerializable
 
     /**
      * @param TemplateTest $template
-     * @param DateTime|null $scheduledAt
+     * @param DateTimeImmutable|null $scheduledAt
      * @param string $location
      * @param string $externalId
      * @param string|array $note
      */
     public function __construct(
         TemplateTest $template,
-        ?DateTime $scheduledAt = null,
+        ?DateTimeImmutable $scheduledAt = null,
         string $location = '',
         ?string $externalId = null,
         $note = ''
     ) {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->template = $template;
         $this->supervisors = new ArrayCollection();
         $this->enrolledUsers = new ArrayCollection();
@@ -175,52 +179,52 @@ class TestTerm implements JsonSerializable
         return $this->registrations;
     }
 
-    public function getScheduledAt(): ?DateTime
+    public function getScheduledAt(): ?DateTimeImmutable
     {
         return $this->scheduledAt;
     }
 
-    public function setScheduledAt(?DateTime $scheduledAt): void
+    public function setScheduledAt(?DateTimeImmutable $scheduledAt): void
     {
         $this->scheduledAt = $scheduledAt;
     }
 
-    public function getStartedAt(): ?DateTime
+    public function getStartedAt(): ?DateTimeImmutable
     {
         return $this->startedAt;
     }
 
-    public function setStartedAt(?DateTime $startedAt): void
+    public function setStartedAt(?DateTimeImmutable $startedAt): void
     {
         $this->startedAt = $startedAt;
     }
 
     public function startNow(): void
     {
-        $this->setStartedAt(new DateTime());
+        $this->setStartedAt(new DateTimeImmutable());
     }
 
-    public function getFinishedAt(): ?DateTime
+    public function getFinishedAt(): ?DateTimeImmutable
     {
         return $this->finishedAt;
     }
 
-    public function setFinishedAt(?DateTime $finishedAt): void
+    public function setFinishedAt(?DateTimeImmutable $finishedAt): void
     {
         $this->finishedAt = $finishedAt;
     }
 
     public function finishNow(): void
     {
-        $this->setFinishedAt(new DateTime());
+        $this->setFinishedAt(new DateTimeImmutable());
     }
 
-    public function getArchivedAt(): ?DateTime
+    public function getArchivedAt(): ?DateTimeImmutable
     {
         return $this->archivedAt;
     }
 
-    public function setArchivedAt(?DateTime $archivedAt): void
+    public function setArchivedAt(?DateTimeImmutable $archivedAt): void
     {
         $this->archivedAt = $archivedAt;
     }

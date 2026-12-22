@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Gedmo\Mapping\Annotation as Gedmo;
 use SortDirection;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * A group of question templates from which a certain amount of questions is selected.
@@ -102,7 +102,7 @@ class TemplateQuestionsGroup
         ?string $externalId = null,
         ?TemplateQuestionsGroup $createdFrom = null
     ) {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->test = $test;
         $this->ordering = $ordering;
         $this->selectCount = $selectCount;

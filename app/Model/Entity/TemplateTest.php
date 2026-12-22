@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Gedmo\Mapping\Annotation as Gedmo;
 use SortDirection;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * Represents a template from which one type of tests is generated.
@@ -87,7 +87,7 @@ class TemplateTest
         ?string $courseId = null,
         ?Grading $grading = null
     ) {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->questionsGroups = new ArrayCollection();
         $this->externalId = $externalId;
         $this->courseId = $courseId;

@@ -11,6 +11,12 @@ parameters:
     verificationKey: "A secret string that is at least 32 characters long and it is used to hash-secure the access token"
     expiration: 86400  # 24 hours in seconds
 
+# Enable this if the application is running behind a reverse proxy
+#http:
+#  proxy:
+#    - 10.0.0.5          # IP or CIDR range of your reverse proxy
+#  proxyHeaders: forwarded
+
 # Database connection parameters
 nettrine.dbal:
   connections:

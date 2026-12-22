@@ -7,6 +7,7 @@ namespace App\Security;
 use App\Model\Entity\User;
 use App\Model\Repository\Users;
 use App\Exceptions\InvalidAccessTokenException;
+use App\Exceptions\ForbiddenRequestException;
 use Nette\Http\IRequest;
 use Nette\Http\IResponse;
 use Nette\Utils\Strings;
@@ -19,7 +20,7 @@ use InvalidArgumentException;
 
 class AccessTokenManager
 {
-    /** @var Users  Users repository */
+    /** @var Users Users repository */
     protected $users;
 
     /** @var string Name of the algorithm currently used for encrypting the signature of the token. */
@@ -77,11 +78,12 @@ class AccessTokenManager
      */
     public function getUser(AccessToken $token): User
     {
+        $id = $token->getUserId();
         /** @var ?User $user */
-        $user = $this->users->get($token->getUserId());
+        $user = $this->users->get($id);
         if (!$user) {
-            throw new InvalidAccessTokenException(
-                "Forbidden Request - User does not exist",
+            throw new ForbiddenRequestException(
+                "Forbidden Request - User '$id' does not exist",
                 IResponse::S403_Forbidden
             );
         }

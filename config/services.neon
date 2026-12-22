@@ -65,7 +65,8 @@ nettrine.dbal:
     sourcePaths: [%appDir%]
   types:
     bit: Doctrine\DBAL\Types\BooleanType
-    datetime: DoctrineExtensions\DBAL\Types\UTCDateTimeType
+    # values are stored in UTC; the standard type name is overridden so that Gedmo SoftDeleteable recognizes it
+    datetime_immutable: Doctrine\DBAL\Types\DateTimeUtcImmutableType
     uuid: Ramsey\Uuid\Doctrine\UuidType
   connections:
     default:
@@ -84,7 +85,6 @@ nettrine.orm:
         App:
           directories: [%appDir%/Model/Entity]
           namespace: App\Model\Entity
-      autoGenerateProxyClasses: true
       lazyNativeObjects: true
       customStringFunctions:
         coalesce_sub: DoctrineExtensions\Query\Functions\CoalesceSubselectsFunction
@@ -118,4 +118,4 @@ monolog:
   channel:
     default: # default channel is required
       handlers:
-        - Monolog\Handler\StreamHandler(%appDir%/../log/user_actions.log, Monolog\Logger::DEBUG)
+        - Monolog\Handler\StreamHandler(%appDir%/../log/user_actions.log, Monolog\Level::Debug)

@@ -8,7 +8,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use SortDirection;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * Represents one enrolled user for a particular test instance.
@@ -72,7 +72,7 @@ class EnrolledUser
      */
     public function __construct(TestTerm $test, User $user)
     {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->test = $test;
         $this->user = $user;
         $this->questions = new ArrayCollection();

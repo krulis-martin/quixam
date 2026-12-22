@@ -9,7 +9,7 @@ use App\Helpers\QuestionFactory;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * An instance of one question in a particular test for a particular user.
@@ -138,7 +138,7 @@ class Question
         int $ordering,
         IQuestion $questionData,
     ) {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->answers = new ArrayCollection();
         $this->enrolledUser = $enrolledUser;
         $this->templateQuestionsGroup = $templateGroup;
