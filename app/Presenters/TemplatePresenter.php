@@ -25,9 +25,12 @@ final class TemplatePresenter extends AuthenticatedPresenter
     /** @var LatteFactory @inject */
     public $latteFactory;
 
-    public function handleSetDisabled(string $id, bool $disabled): void
+    public function handleSetDisabled(string $id, string $questionId, bool $disabled): void
     {
-        $question = $this->templateQuestions->findOrThrow($id);
+        $question = $this->templateQuestions->get($questionId);
+        if (!$question || $question->getTest()->getId() !== $id) {
+            $this->error("Question '$questionId' does not exist in test template '$id'.", 404);
+        }
         $question->setDisabled($disabled);
         $this->templateQuestions->persist($question);
         $this->finalizePost($this->link('this'));
@@ -59,8 +62,10 @@ final class TemplatePresenter extends AuthenticatedPresenter
     public function checkTest(string $id): bool
     {
         $template = $this->templateTests->get($id);
-        return $this->user->getRole() === User::ROLE_TEACHER &&
-            $template?->isOwner($this->user);
+        if (!$template) {
+            $this->error("Test template '$id' does not exist.", 404);
+        }
+        return $this->user->getRole() === User::ROLE_TEACHER && $template->isOwner($this->user);
     }
 
     public function renderTest(string $id): void
@@ -68,6 +73,9 @@ final class TemplatePresenter extends AuthenticatedPresenter
         $this->template->locale = $this->selectedLocale;
 
         $test = $this->templateTests->get($id);
+        if (!$test) {
+            $this->error("Test template '$id' does not exist.", 404);
+        }
         $this->template->test = $test;
 
         $data = [];
@@ -97,7 +105,10 @@ final class TemplatePresenter extends AuthenticatedPresenter
     {
         $this->template->locale = $this->selectedLocale;
 
-        $question = $this->templateQuestions->findEvenIfDeletedOrThrow($id);
+        $question = $this->templateQuestions->findOneByEvenIfDeleted(['id' => $id]);
+        if (!$question) {
+            $this->error("Question '$id' does not exist.", 404);
+        }
         $this->template->question = $question;
 
         $this->template->seed = $seed;

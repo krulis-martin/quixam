@@ -28,7 +28,7 @@ class TestTerms extends BaseSoftDeleteRepository
     {
         $qb = $this->createQueryBuilder("tt");
         $qb->innerJoin("tt.enrolledUsers", "eu")
-            ->where($qb->expr()->eq("eu.user", ":user"))
+            ->andWhere($qb->expr()->eq("eu.user", ":user"))
             ->andWhere($qb->expr()->isNull("tt.archivedAt"))
             ->orderBy('tt.scheduledAt');
         $qb->setParameter('user', $user->getId());
@@ -48,7 +48,7 @@ class TestTerms extends BaseSoftDeleteRepository
     {
         $qb = $this->createQueryBuilder('tt');
         $qb->innerJoin("tt.registrations", "er")
-            ->where($qb->expr()->eq("er.user", ":user"))
+            ->andWhere($qb->expr()->eq("er.user", ":user"))
             ->andWhere($qb->expr()->isNull("tt.archivedAt"))
             ->orderBy('tt.scheduledAt');
         $qb->setParameter('user', $user->getId());
@@ -63,7 +63,7 @@ class TestTerms extends BaseSoftDeleteRepository
     public function getTermsUserSupervises(User $user): array
     {
         $qb = $this->createQueryBuilder('tt');
-        $qb->where(':uid MEMBER OF tt.supervisors')
+        $qb->andWhere(':uid MEMBER OF tt.supervisors')
             ->andWhere($qb->expr()->isNull("tt.archivedAt"))
             ->orderBy('tt.scheduledAt');
         $qb->setParameter('uid', $user->getId());
@@ -80,7 +80,8 @@ class TestTerms extends BaseSoftDeleteRepository
     {
         $qb = $this->createQueryBuilder('tt');
         $qb->innerJoin("tt.template", "t")
-            ->where($qb->expr()->isMemberOf(':uid', 't.owners'))
+            ->andWhere($qb->expr()->isNull("t.deletedAt"))
+            ->andWhere($qb->expr()->isMemberOf(':uid', 't.owners'))
             ->andWhere($qb->expr()->isNull("tt.archivedAt"))
             ->orderBy('tt.scheduledAt');
         $qb->setParameter('uid', $user->getId());
@@ -96,7 +97,8 @@ class TestTerms extends BaseSoftDeleteRepository
     {
         $qb = $this->createQueryBuilder('tt');
         $qb->innerJoin("tt.template", "t")
-            ->where($qb->expr()->isNull("tt.archivedAt"))
+            ->andWhere($qb->expr()->isNull("t.deletedAt"))
+            ->andWhere($qb->expr()->isNull("tt.archivedAt"))
             ->andWhere($qb->expr()->orX(
                 $qb->expr()->isMemberOf(':uid', 't.owners'),
                 $qb->expr()->isMemberOf(':uid', 'tt.supervisors')

@@ -21,7 +21,7 @@ class TemplateTests extends BaseSoftDeleteRepository
     public function getTemplatesUserOwns(User $user): array
     {
         $qb = $this->createQueryBuilder("tt");
-        $qb->where($qb->expr()->isMemberOf(':uid', 'tt.owners'))
+        $qb->andWhere($qb->expr()->isMemberOf(':uid', 'tt.owners'))
             ->orderBy('tt.courseId')
             ->addOrderBy('tt.externalId')
             ->addOrderBy('tt.createdAt');

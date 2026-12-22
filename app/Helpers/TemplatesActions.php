@@ -259,7 +259,17 @@ final class TemplatesActions
             return false;
         }
 
-        $this->logger->info("Deleting group '{$groupId}' from test '{$test->getExternalId()}'.");
+        $questions = 0;
+        foreach ($group->getQuestions() as $question) {
+            if ($question->getDeletedAt() === null) {
+                $this->templateQuestions->remove($question);
+                ++$questions;
+            }
+        }
+
+        $this->logger->info(
+            "Deleting group '{$groupId}' from test '{$test->getExternalId()}' (and its {$questions} questions)."
+        );
         $this->templateQuestionsGroups->remove($group);
         $this->templateQuestionsGroups->flush();
         return true;

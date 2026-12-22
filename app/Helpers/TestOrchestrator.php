@@ -127,8 +127,8 @@ class TestOrchestrator
      */
     public function evaluate(TestTerm $test): void
     {
-        // prepare score table for each user
-        $enrolledUsers = $test->getEnrolledUsers();
+        // prepare score table for each user (including deleted, since we want to keep their scores)
+        $enrolledUsers = $test->getEnrolledUsersIncludingDeleted();
         $scores = [];
         foreach ($enrolledUsers as $user) {
             $scores[$user->getId()] = 0; // sum for each user, null if the grading is not complete

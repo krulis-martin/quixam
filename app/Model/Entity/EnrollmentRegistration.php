@@ -31,7 +31,7 @@ class EnrollmentRegistration
     #[ORM\ManyToOne(targetEntity: TestTerm::class, inversedBy: 'registrations')]
     protected $test;
 
-    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\ManyToOne(targetEntity: User::class, fetch: 'EAGER')]
     protected $user = null;
 
     #[ORM\Column(type: 'string', nullable: true)]
@@ -67,7 +67,7 @@ class EnrollmentRegistration
 
     public function getUser(): ?User
     {
-        return $this->user;
+        return $this->user && $this->user->getDeletedAt() === null ? $this->user : null;
     }
 
     public function setUser(User $user): void

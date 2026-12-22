@@ -17,6 +17,7 @@ use App\Model\Repository\TemplateTests;
 use App\Model\Repository\Users;
 use App\Helpers\Questions\QuestionText;
 use App\Helpers\QuestionFactory;
+use App\Helpers\TestOrchestrator;
 use App\Exceptions\BadRequestException;
 use App\Exceptions\ForbiddenRequestException;
 use App\Exceptions\NotFoundException;
@@ -50,6 +51,9 @@ final class RestTermsPresenter extends RestPresenter
 
     /** @var QuestionFactory @inject */
     public $questionFactory;
+
+    /** @var TestOrchestrator @inject */
+    public $testOrchestrator;
 
     protected function startup()
     {
@@ -109,12 +113,12 @@ final class RestTermsPresenter extends RestPresenter
     public function actionAddTerm(string $testId): void
     {
         // prepare data from the body
-        $externalId = array_key_exists('externalId', $this->body) ? trim($this->body['externalId']) : null;
+        $externalId = array_key_exists('externalId', $this->body) ? $this->body['externalId'] : null;
         if ($externalId !== null) {
-            if (!$externalId || !is_string($externalId) || mb_strlen($externalId) > 255) {
+            $externalId = is_string($externalId) ? trim($externalId) : '';
+            if (!$externalId || mb_strlen($externalId) > 255) {
                 throw new BadRequestException("External ID must be a non-empty string of at most 255 characters.");
             }
-            $externalId = trim($externalId);
         }
 
         $scheduledAt = !empty($this->body['scheduledAt'])
@@ -260,7 +264,14 @@ final class RestTermsPresenter extends RestPresenter
                 );
             }
 
-            if ($user && $term->getEnrolledUsers()->contains($user)) {
+            // try to find the user among the enrolled users of the term, so we don't create a duplicate registration
+            if (
+                $user && $term->getEnrolledUsers()->filter(
+                    function (EnrolledUser $enrolled) use ($user) {
+                        return $enrolled->getUser() === $user;
+                    }
+                )->count() > 0
+            ) {
                 continue; // skipping, the user is already enrolled
             }
 
@@ -371,8 +382,11 @@ final class RestTermsPresenter extends RestPresenter
 
         if (array_key_exists('points', $this->body) && $this->body['points'] !== null) {
             $points = (int)$this->body['points'];
-            $changed = $changed || $lastAnswer->getPoints() !== $points;
-            $lastAnswer->setPoints($points);
+            if ($lastAnswer->getPoints() !== $points) {
+                $changed = true;
+                $lastAnswer->setPoints($points);
+                $this->testOrchestrator->updateScore($lastAnswer->getQuestion()->getEnrolledUser());
+            }
         }
 
         if (array_key_exists('correctness', $this->body) && $this->body['correctness'] !== null) {

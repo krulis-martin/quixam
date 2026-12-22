@@ -15,12 +15,21 @@ use Doctrine\ORM\QueryBuilder;
  */
 class BaseSoftDeleteRepository extends BaseRepository
 {
-    protected $softDeleteColumn;
+    protected string $softDeleteColumn;
 
-    public function __construct(EntityManagerInterface $em, $entityType, $softDeleteColumn = "deletedAt")
+    public function __construct(EntityManagerInterface $em, $entityType, string $softDeleteColumn = "deletedAt")
     {
         parent::__construct($em, $entityType);
         $this->softDeleteColumn = $softDeleteColumn;
+    }
+
+    /**
+     * @param mixed $id
+     * @return T|null
+     */
+    public function get($id)
+    {
+        return $this->findOneBy(['id' => $id]);
     }
 
     public function getTotalCount(): int

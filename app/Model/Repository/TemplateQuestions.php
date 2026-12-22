@@ -22,14 +22,14 @@ class TemplateQuestions extends BaseSoftDeleteRepository
      * Internal helper function used to update links between questions and their groups
      * if new version of a group is created.
      * @param TemplateQuestionsGroup $oldGroup
-     * @param TemplateQuestionsGroup $group (must alredy exist)
+     * @param TemplateQuestionsGroup $group (must already exist)
      */
     public function reconnectQuestions(TemplateQuestionsGroup $oldGroup, TemplateQuestionsGroup $group)
     {
         $qb = $this->createQueryBuilder('tq');
         $qb->update(TemplateQuestion::class, 'tq')
             ->set('tq.questionsGroup', ':newId')
-            ->where('tq.questionsGroup = :oldId')
+            ->andWhere('tq.questionsGroup = :oldId')
             ->andWhere($qb->expr()->isNull('tq.deletedAt'))
             ->setParameter('oldId', $oldGroup->getId())
             ->setParameter('newId', $group->getId());
