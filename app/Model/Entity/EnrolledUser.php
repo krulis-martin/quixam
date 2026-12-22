@@ -7,6 +7,7 @@ namespace App\Model\Entity;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
+use SortDirection;
 use DateTime;
 
 /**
@@ -36,7 +37,7 @@ class EnrolledUser
     protected $user;
 
     #[ORM\OneToMany(targetEntity: Question::class, mappedBy: 'enrolledUser', cascade: ['persist', 'remove'])]
-    #[ORM\OrderBy(['ordering' => 'ASC'])]
+    #[ORM\OrderBy(['ordering' => SortDirection::Ascending])]
     protected $questions;
 
     /**

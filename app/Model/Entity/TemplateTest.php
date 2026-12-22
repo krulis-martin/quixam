@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
 use Gedmo\Mapping\Annotation as Gedmo;
+use SortDirection;
 use DateTime;
 
 /**
@@ -35,7 +36,7 @@ class TemplateTest
     protected $id;
 
     #[ORM\OneToMany(targetEntity: TemplateQuestionsGroup::class, mappedBy: 'test')]
-    #[ORM\OrderBy(['ordering' => 'ASC'])]
+    #[ORM\OrderBy(['ordering' => SortDirection::Ascending])]
     protected $questionsGroups;
 
     /**
