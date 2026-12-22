@@ -18,6 +18,7 @@ use JsonSerializable;
  * (more precisely, whether they are still null or not).
  */
 #[ORM\Entity]
+#[ORM\UniqueConstraint(name: 'active_external_id', columns: ['active_external_id'])]
 #[Gedmo\SoftDeleteable(fieldName: 'deletedAt', timeAware: false)]
 class TestTerm implements JsonSerializable
 {
@@ -86,6 +87,20 @@ class TestTerm implements JsonSerializable
      */
     #[ORM\Column(type: 'string', nullable: true)]
     protected $externalId;
+
+    /**
+     * Copy of externalId computed by the database, NULL for deleted terms. It exists only to carry a unique index,
+     * so that external IDs are unique among non-deleted terms (NULLs do not collide in unique indices).
+     * Never written by Doctrine.
+     */
+    #[ORM\Column(
+        type: 'string',
+        nullable: true,
+        insertable: false,
+        updatable: false,
+        columnDefinition: 'VARCHAR(255) GENERATED ALWAYS AS (IF(deleted_at IS NULL, external_id, NULL)) STORED'
+    )]
+    protected $activeExternalId;
 
     /**
      * Additional localized note from the supervisor to the students.

@@ -18,6 +18,7 @@ use DateTimeImmutable;
  */
 #[ORM\Table]
 #[ORM\Index(name: 'external_id', columns: ['external_id'])]
+#[ORM\UniqueConstraint(name: 'active_external_id', columns: ['active_external_id'])]
 #[ORM\Entity]
 #[Gedmo\SoftDeleteable(fieldName: 'deletedAt', timeAware: false)]
 class TemplateTest
@@ -50,6 +51,20 @@ class TemplateTest
      */
     #[ORM\Column(type: 'string', nullable: true)]
     protected $externalId;
+
+    /**
+     * Copy of externalId computed by the database, NULL for deleted templates. It exists only to carry a unique index,
+     * so that external IDs are unique among non-deleted templates (NULLs do not collide in unique indices).
+     * Never written by Doctrine.
+     */
+    #[ORM\Column(
+        type: 'string',
+        nullable: true,
+        insertable: false,
+        updatable: false,
+        columnDefinition: 'VARCHAR(255) GENERATED ALWAYS AS (IF(deleted_at IS NULL, external_id, NULL)) STORED'
+    )]
+    protected $activeExternalId;
 
     /**
      * Optional external identification of the course to which this test template belongs to.
