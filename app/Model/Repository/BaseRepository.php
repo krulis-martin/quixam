@@ -10,7 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Nette;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * @template T
@@ -114,12 +114,17 @@ class BaseRepository
 
     /**
      * Find all entities which have selected datetime column in given time interval.
-     * @param DateTime|null $since Only entities created after this date are returned.
-     * @param DateTime|null $until Only entities created before this date are returned.
+     * Immutable dates are required so the query parameters are converted to UTC by the datetime_immutable type.
+     * @param DateTimeImmutable|null $since Only entities created after this date are returned.
+     * @param DateTimeImmutable|null $until Only entities created before this date are returned.
      * @param string $column Name of the column used for filtering.
      * @return T[]
      */
-    protected function findByDateTimeColumn(?DateTime $since, ?DateTime $until, $column = 'createdAt'): array
+    protected function findByDateTimeColumn(
+        ?DateTimeImmutable $since,
+        ?DateTimeImmutable $until,
+        $column = 'createdAt'
+    ): array
     {
         $qb = $this->createQueryBuilder('e'); // takes care of softdelete cases
         if ($since) {
@@ -133,11 +138,11 @@ class BaseRepository
 
     /**
      * Find all entities created in given time interval.
-     * @param DateTime|null $since Only entities created after this date are returned.
-     * @param DateTime|null $until Only entities created before this date are returned.
+     * @param DateTimeImmutable|null $since Only entities created after this date are returned.
+     * @param DateTimeImmutable|null $until Only entities created before this date are returned.
      * @return T[]
      */
-    public function findByCreatedAt(?DateTime $since, ?DateTime $until): array
+    public function findByCreatedAt(?DateTimeImmutable $since, ?DateTimeImmutable $until): array
     {
         return $this->findByDateTimeColumn($since, $until);
     }

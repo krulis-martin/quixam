@@ -6,7 +6,7 @@ namespace App\Model\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
-use DateTime;
+use DateTimeImmutable;
 
 #[ORM\Table]
 #[ORM\Index(name: 'external_id', columns: ['external_id'])]
@@ -83,7 +83,7 @@ class TemplateQuestion
         ?string $externalId = null,
         ?TemplateQuestion $createdFrom = null
     ) {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->questionsGroup = $group;
         $this->test = $group->getTest(); // optimization, so we can have unique index
         $this->type = $type;

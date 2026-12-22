@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * A registration of an user for enrollment.
@@ -46,7 +46,7 @@ class EnrollmentRegistration
      */
     public function __construct(TestTerm $test, ?User $user = null)
     {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->test = $test;
         $this->user = $user;
     }

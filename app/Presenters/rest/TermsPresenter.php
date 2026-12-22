@@ -20,7 +20,7 @@ use App\Helpers\QuestionFactory;
 use App\Exceptions\BadRequestException;
 use App\Exceptions\ForbiddenRequestException;
 use App\Exceptions\NotFoundException;
-use DateTime;
+use DateTimeImmutable;
 use Throwable;
 
 /**
@@ -110,7 +110,7 @@ final class RestTermsPresenter extends RestPresenter
         // prepare data from the body
         $externalId = !empty($this->body['externalId']) ? trim($this->body['externalId']) : null;
         $scheduledAt = !empty($this->body['scheduledAt'])
-            ? (new DateTime())->setTimestamp($this->body['scheduledAt']) : null;
+            ? (new DateTimeImmutable())->setTimestamp($this->body['scheduledAt']) : null;
         $location = !empty($this->body['location']) ? trim($this->body['location']) : '';
         $note = $this->body['note'] ?? null;
 

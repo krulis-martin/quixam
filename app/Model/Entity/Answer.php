@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use DateTime;
+use DateTimeImmutable;
 
 /**
  * Represents single submitted answer for one question.
@@ -42,16 +42,16 @@ class Answer
 
     /**
      * Time when the answer was evaluated.
-     * @var DateTime|null
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $evaluatedAt = null;
 
     /**
      * Last time the evaluation was updates (e.g., teacher changed the points or comment).
-     * @var DateTime|null
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $evaluationUpdatedAt = null;
 
     /**
@@ -101,7 +101,7 @@ class Answer
 
     public function __construct(Question $question, mixed $answer, string $ipAddress = "")
     {
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
         $this->question = $question;
         $this->answer = $answer !== null ? json_encode($answer) : null;
         $this->ipAddress = $ipAddress;
@@ -136,7 +136,7 @@ class Answer
         return $this->evaluatedAt !== null && $this->points !== null;
     }
 
-    public function getEvaluatedAt(): ?DateTime
+    public function getEvaluatedAt(): ?DateTimeImmutable
     {
         return $this->evaluationUpdatedAt ?? $this->evaluatedAt;
     }
@@ -159,9 +159,9 @@ class Answer
     public function setPoints(?int $points, bool $auto = true): void
     {
         if ($this->evaluatedAt === null) {
-            $this->evaluatedAt = new DateTime();
+            $this->evaluatedAt = new DateTimeImmutable();
         } else {
-            $this->evaluationUpdatedAt = new DateTime();
+            $this->evaluationUpdatedAt = new DateTimeImmutable();
         }
         $this->points = $points;
         if ($auto) {

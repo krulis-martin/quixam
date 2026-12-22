@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use DateTime;
+use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 
 trait DeletableEntity
 {
     /**
-     * @var DateTime
+     * @var DateTimeImmutable|null
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $deletedAt = null;
 
-    public function getDeletedAt(): ?DateTime
+    public function getDeletedAt(): ?DateTimeImmutable
     {
         return $this->deletedAt;
     }
@@ -28,6 +28,6 @@ trait DeletableEntity
     // this is for special operations only, the deletedAt value is normally set by SoftDelete plugin...
     public function setDeleted()
     {
-        $this->deletedAt = new DateTime();
+        $this->deletedAt = new DateTimeImmutable();
     }
 }

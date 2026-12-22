@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console;
 
-use DateTime;
+use DateTimeImmutable;
 use Exception;
 use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -65,8 +65,8 @@ class DbFill extends BaseCommand
                 }
                 $arg = $this->entities[$id];
             } elseif (preg_match('/^@DateTime[(](?<arg>[^()]+)[)]$/', $arg, $matches)) {
-                // date time
-                $arg = new DateTime($matches['arg']);
+                // date time (entities hold immutable dates, the @DateTime keyword is kept for compatibility)
+                $arg = new DateTimeImmutable($matches['arg']);
             } elseif (preg_match('/^@(?<class>[a-zA-Z_]+)[(](?<id>[^()]+)[)]$/', $arg, $matches)) {
                 // load of an existing entity by ID
                 $class = 'App\\Model\\Entity\\' . $matches['class'];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use DateTime;
+use DateTimeImmutable;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 use Nette\Security\Passwords;
@@ -38,7 +38,7 @@ class User
         $this->email = $email;
         $this->passwordHash = null;
         $this->isVerified = false;
-        $this->createdAt = new DateTime();
+        $this->createdAt = new DateTimeImmutable();
 
         if (empty($role)) {
             $this->role = self::ROLE_STUDENT;
@@ -94,10 +94,10 @@ class User
 
 
     /**
-     * @var DateTime
+     * @var DateTimeImmutable|null
      * When the last authentication or token renewal occurred.
      */
-    #[ORM\Column(type: 'datetime', nullable: true)]
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     protected $lastAuthenticationAt = null;
 
     /**
@@ -105,7 +105,7 @@ class User
      */
     public function updateLastAuthenticationAt()
     {
-        $this->lastAuthenticationAt = new DateTime();
+        $this->lastAuthenticationAt = new DateTimeImmutable();
     }
 
     /*
@@ -229,7 +229,7 @@ class User
         return $this->role === self::ROLE_ADMIN;
     }
 
-    public function getLastAuthenticationAt(): ?DateTime
+    public function getLastAuthenticationAt(): ?DateTimeImmutable
     {
         return $this->lastAuthenticationAt;
     }

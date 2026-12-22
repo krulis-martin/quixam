@@ -9,7 +9,7 @@ use App\Model\Repository\IpAddresses;
 use App\Model\Entity\EnrollmentRegistration;
 use App\Model\Entity\User;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
-use DateTime;
+use DateTimeImmutable;
 use Collator;
 
 /**
@@ -146,7 +146,7 @@ final class EnrolledPresenter extends TestHandlingPresenter
 
         $this->template->questions = $this->questions->getQuestionsOfTestSorted($test);
 
-        $this->template->onlineDateThreshold = new DateTime("15 minutes ago");
+        $this->template->onlineDateThreshold = new DateTimeImmutable("15 minutes ago");
 
         $this->template->ipAddresses = $this->ipAddresses->getIpAddressesUsedInTerm($test);
     }
