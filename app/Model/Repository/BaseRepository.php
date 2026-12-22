@@ -104,7 +104,7 @@ class BaseRepository
      */
     public function findOrThrow($id)
     {
-        $entity = $this->get($id);
+        $entity = $this->repository->find($id);
         if (!$entity) {
             throw new NotFoundException("Cannot find '$id'");
         }
@@ -124,8 +124,7 @@ class BaseRepository
         ?DateTimeImmutable $since,
         ?DateTimeImmutable $until,
         $column = 'createdAt'
-    ): array
-    {
+    ): array {
         $qb = $this->createQueryBuilder('e'); // takes care of softdelete cases
         if ($since) {
             $qb->andWhere("e.$column >= :since")->setParameter('since', $since);

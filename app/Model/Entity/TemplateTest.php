@@ -194,7 +194,11 @@ class TemplateTest
 
     public function getOwners(): Collection
     {
-        return $this->owners;
+        return $this->owners->filter(
+            function (User $user) {
+                return $user->getDeletedAt() === null;
+            }
+        );
     }
 
     public function addOwner(User $user): void
@@ -206,6 +210,6 @@ class TemplateTest
 
     public function isOwner(User $user): bool
     {
-        return $this->owners->contains($user);
+        return $user->getDeletedAt() === null && $this->owners->contains($user);
     }
 }

@@ -186,6 +186,15 @@ class TestTerm implements JsonSerializable
 
     public function getEnrolledUsers(): Collection
     {
+        return $this->enrolledUsers->filter(
+            function (EnrolledUser $enrolled) {
+                return $enrolled->getUser()->getDeletedAt() === null;
+            }
+        );
+    }
+
+    public function getEnrolledUsersIncludingDeleted(): Collection
+    {
         return $this->enrolledUsers;
     }
 

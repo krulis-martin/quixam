@@ -32,13 +32,22 @@ final class DashboardPresenter extends TestHandlingPresenter
 
         $this->template->hasActiveTest = false;
         foreach ($this->enrolledUsers->findBy(['user' => $this->user->getId()]) as $enrolled) {
-            $tests[] = [$enrolled->getTest(), 'enrolled', $enrolled];
-            if ($enrolled->getTest()->getFinishedAt() === null) {
+            $test = $enrolled->getTest();
+            if ($test->getArchivedAt() !== null || $test->getDeletedAt() !== null) {
+                continue;
+            }
+
+            $tests[] = [$test, 'enrolled', $enrolled];
+            if ($test->getFinishedAt() === null) {
                 $this->template->hasActiveTest = true;
             }
         }
         foreach ($this->enrollmentRegistrations->findBy(['user' => $this->user->getId()]) as $registered) {
-            $tests[] = [$registered->getTest(), 'registered', $registered];
+            $test = $registered->getTest();
+            if ($test->getDeletedAt() !== null || $test->getArchivedAt() !== null) {
+                continue;
+            }
+            $tests[] = [$test, 'registered', $registered];
         }
 
         usort($tests, function ($a, $b) {

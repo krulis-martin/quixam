@@ -69,11 +69,11 @@
           <i class="fa-solid fa-magnifying-glass fa-fw"></i>
           {_locale.template.preview}
         </a>
-        <a n:if="!$question->isDisabled()" class="btn btn-danger btn-sm" n:href="SetDisabled! id => $question->getId(), disabled: true" data-ajax="POST">
+        <a n:if="!$question->isDisabled()" class="btn btn-danger btn-sm" n:href="SetDisabled! questionId => $question->getId(), disabled: true" data-ajax="POST">
           <i class="fa-solid fa-lock fa-fw"></i>
           {_locale.template.disableButton}
         </a>
-        <a n:if="$question->isDisabled()" class="btn btn-success btn-sm" n:href="SetDisabled! id => $question->getId(), disabled: false" data-ajax="POST">
+        <a n:if="$question->isDisabled()" class="btn btn-success btn-sm" n:href="SetDisabled! questionId => $question->getId(), disabled: false" data-ajax="POST">
           <i class="fa-solid fa-lock-open fa-fw"></i>
           {_locale.template.enableButton}
         </a>

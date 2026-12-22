@@ -169,6 +169,7 @@ test.lockMyself.confirm: "You are about to lock your test. Only the supervisor c
 test.overridePoints: "Override points"
 test.cancelOverride: "Cancel points override"
 test.error.invalidAnswer: "The submitted answer was not saved since it is not valid."
+test.error.invalidQuestion: "The question is not valid, and therefore it is not possible to perform the operation."
 test.error.alreadyFinished: "Cannot submit another answer, the test has already finished."
 test.error.locked: "Cannot submit another answer, you have been locked out by the supervisor."
 test.error.notYetFinished: "The test has not yet finished."

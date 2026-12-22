@@ -99,7 +99,7 @@ final class TestPresenter extends AuthenticatedPresenter
     {
         $question = $this->question ? $this->questions->get($this->question) : null;
         if (!$question) {
-            $this->finalizePostError("Unable to proceed since no question is selected.");
+            $this->finalizePostError($this->translator->translate('locale.test.error.invalidQuestion'));
         }
         return $question;
     }
@@ -178,6 +178,9 @@ final class TestPresenter extends AuthenticatedPresenter
         }
 
         $question = $this->getSelectedQuestion();
+        if ($question->getEnrolledUser()->getId() !== $enrolledUser->getId()) {
+            $this->finalizePostError($this->translator->translate('locale.test.error.invalidQuestion'));
+        }
         $questionData = $question->getQuestion($this->questionFactory);
 
         // get the answer and validate it
@@ -229,6 +232,16 @@ final class TestPresenter extends AuthenticatedPresenter
 
         // find the question and the answer being graded
         $question = $this->getSelectedQuestion();
+        if (
+            $this->user->getRole() !== User::ROLE_ADMIN
+            && !$question->getEnrolledUser()->getTest()->getSupervisors()->contains($this->user)
+        ) {
+            $this->error("The user does not have sufficient privileges to perform this operation.", 403);
+        }
+        if ($question->getEnrolledUser()->getTest()->getId() !== $id) {
+            $this->finalizePostError("Test ID does not match.");
+        }
+
         $answer = $question->getLastAnswer();
         if ($answer === null) {
             $this->finalizePostError("Cannot override question with no answer.");
@@ -237,6 +250,9 @@ final class TestPresenter extends AuthenticatedPresenter
         $enrolledUser = $this->getEnrolledUser($id);
         if (!$enrolledUser) {
             $this->finalizePostError("The enrolled user record is missing!");
+        }
+        if ($enrolledUser->getId() !== $question->getEnrolledUser()->getId()) {
+            $this->finalizePostError("The question does not belong to the enrolled user.");
         }
 
         // get form data

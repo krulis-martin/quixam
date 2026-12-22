@@ -29,7 +29,10 @@ class EnrollmentRegistrations extends BaseRepository
         $qb = $this->em->createQueryBuilder();
         $qb->update(EnrollmentRegistration::class, "er")
             ->set("er.user", ":user")
-            ->where($qb->expr()->isNull("er.user"));
+            ->where($qb->expr()->orX(
+                $qb->expr()->isNull('er.user'),
+                $qb->expr()->in('er.user', 'SELECT du.id FROM ' . User::class . ' du WHERE du.deletedAt IS NOT NULL')
+            ));
 
         $emailExpr = $qb->expr()->andX(
             $qb->expr()->isNull("er.externalId"),
@@ -58,7 +61,7 @@ class EnrollmentRegistrations extends BaseRepository
         ?string $email = null
     ): EnrollmentRegistration {
         $registration = null;
-        if ($user) {
+        if ($user && $user->getDeletedAt() === null) {
             $registration = $this->findOneBy(['test' => $term, 'user' => $user]);
         }
         if (!$registration && $externalId) {
