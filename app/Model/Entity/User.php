@@ -11,6 +11,8 @@ use Nette\Security\Passwords;
 use InvalidArgumentException;
 
 #[ORM\Entity]
+#[ORM\Index(name: 'external_id', columns: ['external_id'])]
+#[ORM\UniqueConstraint(name: 'active_external_id', columns: ['active_external_id'])]
 #[Gedmo\SoftDeleteable(fieldName: 'deletedAt', timeAware: false)]
 class User
 {
@@ -89,9 +91,25 @@ class User
     #[ORM\Column(type: 'string', nullable: true)]
     protected $passwordHash = null;
 
-    #[ORM\Column(type: 'string', nullable: true, unique: true)]
+    /**
+     * Optional external identification, unique among non-deleted users (see activeExternalId).
+     */
+    #[ORM\Column(type: 'string', nullable: true)]
     protected $externalId = null;
 
+    /**
+     * Copy of externalId computed by the database, NULL for deleted users. It exists only to carry a unique index,
+     * so that external IDs are unique among non-deleted users (NULLs do not collide in unique indices).
+     * Never written by Doctrine.
+     */
+    #[ORM\Column(
+        type: 'string',
+        nullable: true,
+        insertable: false,
+        updatable: false,
+        columnDefinition: 'VARCHAR(255) GENERATED ALWAYS AS (IF(deleted_at IS NULL, external_id, NULL)) STORED'
+    )]
+    protected $activeExternalId;
 
     /**
      * @var DateTimeImmutable|null

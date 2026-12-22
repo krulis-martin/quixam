@@ -20,6 +20,7 @@ use App\Helpers\QuestionFactory;
 use App\Exceptions\BadRequestException;
 use App\Exceptions\ForbiddenRequestException;
 use App\Exceptions\NotFoundException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use DateTimeImmutable;
 use Throwable;
 
@@ -108,7 +109,14 @@ final class RestTermsPresenter extends RestPresenter
     public function actionAddTerm(string $testId): void
     {
         // prepare data from the body
-        $externalId = !empty($this->body['externalId']) ? trim($this->body['externalId']) : null;
+        $externalId = array_key_exists('externalId', $this->body) ? trim($this->body['externalId']) : null;
+        if ($externalId !== null) {
+            if (!$externalId || !is_string($externalId) || mb_strlen($externalId) > 255) {
+                throw new BadRequestException("External ID must be a non-empty string of at most 255 characters.");
+            }
+            $externalId = trim($externalId);
+        }
+
         $scheduledAt = !empty($this->body['scheduledAt'])
             ? (new DateTimeImmutable())->setTimestamp($this->body['scheduledAt']) : null;
         $location = !empty($this->body['location']) ? trim($this->body['location']) : '';
@@ -162,7 +170,14 @@ final class RestTermsPresenter extends RestPresenter
             $term->addSupervisor($s);
         }
 
-        $this->terms->persist($term);
+        try {
+            $this->terms->persist($term);
+        } catch (UniqueConstraintViolationException $e) {
+            // the external ID was taken by a concurrent request between the lookup above and this flush
+            throw new BadRequestException(
+                "External ID $externalId is already used by another term (possibly created by a concurrent request)."
+            );
+        }
         $this->sendSuccessResponse($term);
     }
 
