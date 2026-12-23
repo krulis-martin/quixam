@@ -1,0 +1,188 @@
+"""Parser of the question files."""
+
+import re
+from collections.abc import Sequence
+from typing import NamedTuple
+
+from quixam_client.parser.localized_text import LOCALES, LocalizedTextBuilder
+from quixam_client.parser.question import ParsedItem, ParsedQuestion
+from quixam_client.parser.text_file import TextFile
+
+# Opening tags of the top-level sections.
+SECTION_TAGS = ("title", "text", "correct", "wrong", "code", "item")
+
+# Flags of an item of an ordered multi-choice question (in all allowed combinations).
+_ITEM_FLAGS = ("!", "+", "!+", "+!")
+
+_TAG = re.compile(r"@(?P<closing>/?)(?P<name>[a-z]+)\s*(?P<params>.*)")
+
+
+class _Tag(NamedTuple):
+    """A tag: a line in the form `@name parameters` or `@/name`."""
+
+    name: str
+    closing: bool
+    params: str
+
+
+def _get_tag(file: TextFile) -> _Tag | None:
+    """Get the tag on the current line of a file; None if the line is not a tag."""
+    match = _TAG.fullmatch(file.current)
+    if match is None:
+        return None
+    return _Tag(match["name"], bool(match["closing"]), match["params"].strip())
+
+
+class Parser:
+    """A parser that converts a question file to the structure with the data of the question.
+
+    The parser is an object, so it may hold configuration parameters (not that there are any now).
+    """
+
+    def parse_file(self, file: TextFile) -> ParsedQuestion:
+        """Parse a file and fill in a new question structure.
+
+        :param file: The file to parse.
+        :return: The parsed data.
+        :raises ParserError: If the content of the file is not valid.
+        """
+        question = ParsedQuestion()
+        texts = {"title": LocalizedTextBuilder(), "text": LocalizedTextBuilder()}
+
+        file.rewind()
+        while not file.at_end:
+            tag = _get_tag(file)
+            if tag is None:
+                file.advance()  # the lines outside the sections are ignored
+                continue
+            if tag.closing:
+                raise file.error(f"Unexpected closing tag @/{tag.name}.")
+
+            match tag.name:
+                case "question":
+                    self._process_tag_question(file, question, tag.params)
+                case "title" | "text":
+                    file.advance()
+                    self._load_text(file, texts[tag.name], tag.name, SECTION_TAGS)
+                case "correct":
+                    self._process_tag_correct(file, question)
+                case "wrong":
+                    self._process_tag_wrong(file, question)
+                case "code":
+                    self._process_tag_code(file, question)
+                case "item":
+                    self._process_tag_item(file, question, tag.params)
+                case _:
+                    raise file.error(f"Unknown tag @{tag.name}.")
+
+        if not question.type:
+            raise file.error("The @question tag is missing.")
+        question.title = texts["title"].build()
+        question.text = texts["text"].build()
+        return question
+
+    def _load_text(
+        self,
+        file: TextFile,
+        text: LocalizedTextBuilder,
+        end_tag: str,
+        implicit_end_tags: Sequence[str],
+    ) -> bool:
+        """Load the lines of a section with a localized text. The processed lines are consumed.
+
+        :param file: The file being read (the opening tag of the section has already been consumed).
+        :param text: Where the lines are appended.
+        :param end_tag: Name of the tag that closes the section explicitly.
+        :param implicit_end_tags: Names of the opening tags that close the section implicitly (they are not consumed).
+        :return: True if the section was closed explicitly, False if it was closed implicitly.
+        """
+        locale = None
+        while not file.at_end:
+            tag = _get_tag(file)
+            if tag is None:
+                text.append(locale, file.current)
+            elif tag.closing:
+                if tag.name == locale:
+                    locale = None  # the end of the text in a specific locale
+                elif tag.name == end_tag:
+                    file.advance()
+                    return True
+                else:
+                    raise file.error(f"Unexpected closing tag @/{tag.name} in a section with a localized text.")
+            elif tag.name in implicit_end_tags:
+                return False
+            elif tag.name in LOCALES:
+                locale = tag.name  # the start of the text in a specific locale
+            else:
+                raise file.error(f"Unexpected tag @{tag.name} in a section with a localized text.")
+            file.advance()
+        return False
+
+    #
+    # Processing of the individual tags (the current line of the file is the opening tag)
+    #
+
+    def _process_tag_question(self, file: TextFile, question: ParsedQuestion, params: str) -> None:
+        if question.type:
+            raise file.error("The @question tag must be in the file only once.")
+        tokens = params.split()
+        if not tokens:
+            raise file.error("The @question tag requires the type of the question.")
+        question.set_type(tokens[0], tokens[1:])
+        file.advance()
+
+    def _process_tag_correct(self, file: TextFile, question: ParsedQuestion) -> None:
+        file.advance()
+        correct = LocalizedTextBuilder()
+        closed = self._load_text(file, correct, "correct", ("else", *SECTION_TAGS))
+
+        # a correct answer may continue with the @else tag followed by a mutually exclusive wrong answer
+        tag = None if closed or file.at_end else _get_tag(file)
+        if tag is not None and not tag.closing and tag.name == "else":
+            file.advance()
+            wrong = LocalizedTextBuilder()
+            self._load_text(file, wrong, "wrong", SECTION_TAGS)
+            question.append_correct_wrong(correct.build(), wrong.build())
+        else:
+            question.append_correct(correct.build())
+
+    def _process_tag_wrong(self, file: TextFile, question: ParsedQuestion) -> None:
+        file.advance()
+        wrong = LocalizedTextBuilder()
+        self._load_text(file, wrong, "wrong", SECTION_TAGS)
+        question.append_wrong(wrong.build())
+
+    def _process_tag_code(self, file: TextFile, question: ParsedQuestion) -> None:
+        file.advance()
+        while not file.at_end:
+            tag = _get_tag(file)
+            if tag is None:
+                question.append_code(file.current)
+            elif tag.closing and tag.name == "code":
+                file.advance()
+                return
+            elif not tag.closing and tag.name in SECTION_TAGS:
+                return  # the section is closed implicitly by the next one
+            else:
+                raise file.error(f"Unexpected tag @{'/' if tag.closing else ''}{tag.name} in a section with code.")
+            file.advance()
+
+    def _process_tag_item(self, file: TextFile, question: ParsedQuestion, params: str) -> None:
+        # the parameters are [ <correct-order> [ <flags> [ <group> ] ] ], but the flags may be left out
+        tokens = params.split()
+        correct_order = None
+        if tokens and tokens[0] != "null":
+            if not re.fullmatch(r"-?\d+", tokens[0]):
+                raise file.error(f"Invalid order '{tokens[0]}' of an item (an integer or null is expected).")
+            correct_order = int(tokens[0])
+
+        tokens = tokens[1:]
+        flags = tokens.pop(0) if tokens and tokens[0] in _ITEM_FLAGS else ""
+        if len(tokens) > 1:
+            raise file.error("The @item tag has too many parameters.")
+        group = tokens[0] if tokens else None
+
+        file.advance()
+        text = LocalizedTextBuilder()
+        self._load_text(file, text, "item", SECTION_TAGS)
+        question.append_item(ParsedItem(text.build(), correct_order, "!" in flags, "+" in flags, group))

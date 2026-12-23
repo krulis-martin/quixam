@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quixam-client"
+dynamic = ["version"]
+description = "Library and command-line client for managing Quixam tests via the REST API"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Martin Kruliš" }]
+keywords = ["quixam", "exam", "test", "rest", "client", "cli"]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Education :: Testing",
+]
+
+# Runtime dependencies (kept at a minimum on purpose).
+dependencies = [
+    "PyYAML>=6.0",                      # parser of the YAML files
+    "tzdata; sys_platform == 'win32'",  # time zone database, which Windows does not provide
+]
+
+[project.urls]
+Homepage = "https://github.com/krulis-martin/quixam"
+
+# The only CLI command installed by the package.
+[project.scripts]
+quixam = "quixam_client.cli:main"
+
+# The version is maintained in a single place (the __version__ variable).
+[tool.hatch.version]
+path = "src/quixam_client/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quixam_client"]
