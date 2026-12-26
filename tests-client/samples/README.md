@@ -4,22 +4,24 @@ Each **question** template is stored in a separate file, located in the director
 
 Each piece of meta information in the files has the form `@metacmd <options>` and appears at the beginning of a separate line (the line contains only the meta tag, optionally its parameters, and nothing else). Like HTML tags, some of them can form block pairs `@tag` - `@/tag`. The main content must be inside a section block which is enclosed in one of the block tags (`@title`, `@text`, `@correct`, `@wrong`, `@item`, `@code`). Lines without meta tags located outside the main blocks are ignored completely.
 
+There is no escaping rule for `@`, but the meta tags must be placed at the beginning of a line (no whitespace before them). When a `@` needs to be used in a text, prefix it with a whitespace, or warp it in a code block (using Markdown syntax).
+
 ### Setting the type of the @question
 
-The question type specifier must appear in the file **exactly once**. The recommended position is at the very beginning of the file, but it may be located anywhere. Possible variants are:
+The question type specifier must appear in the file **exactly once**. The recommended position is at the very beginning of the file, but it may be located anywhere. The possible variants are:
 
-- `@question single` _gen-answers_ (Single best answer question) It expects one `@correct` and multiple `@wrong` elements for generating answer options. The _gen-answers_ parameter determines how many answer options are offered to the student when the question template is instantiated.
-- `@question multi` _gen-answers_ (Multi-choice question) It expects a sequence of answers in any combination of `@correct` and `@wrong`; the selected number of answers is shown.
-- `@question num` _number_ (Numeric question) A question where the result is a single number (integer). The number argument is optional.
-- `@question nums` _list of numeric results_ (Numeric sequence question) Similar to numeric question, but the result is an ordered list of numbers (integers). The numbers are separated by spaces.
+- `@question single` _gen-answers_ (Single best answer question) It expects exactly one `@correct` and multiple `@wrong` elements for generating answer options. The _gen-answers_ parameter determines how many answer options are offered to the student when the question template is instantiated.
+- `@question multi` _gen-answers_ (Multi-choice question) It expects a sequence of answers in any combination of `@correct` and `@wrong`; the _gen-answers_ parameter determines how many answer options are offered to the student when the question template is instantiated.
+- `@question num` _number_ (Numeric question) A question where the result is a single number (integer). The _number_ is the correct answer.
+- `@question nums` _list of numeric results_ (Numeric sequence question) Similar to the numeric question, but the result is an ordered list of numbers (integers). The numbers are separated by spaces.
 - `@question nums-open` _min_ _max_ (Open numeric sequence question) Similar to a numeric question, but it requires manual grading. The _min_ and _max_ parameters determine how many numbers the answer should contain (the student must provide at least _min_ numbers and at most _max_ numbers). If only one number is given, it is interpreted as both _min_ and _max_ (i.e., it sets the exact number of required numbers in the answer).
-- `@question order` _min_ _max_ (Ordered multi-choice question) Similar to multi-choice, but the user needs to select (drag and drop) the correct items and put them in the right order. The items are specified using special `@item` sections. The min-max range is used to determine how many items are offered to the user when the question is instantiated.
-- `@question text` _maxlen_ _regex_ (Text question) A question where the result is a text string. The _maxlen_ parameter defines the maximal allowed length of the answer string (it must not exceed 65000). The _regex_ parameter defines a regular expression that the answer must match (in [PCRE syntax](https://www.php.net/manual/en/reference.pcre.pattern.syntax.php)). If the regex is empty, the answer must be validated by the teacher manually (i.e., it is an open question).
-- `@question dynamic` (Dynamically generated questions) These questions have no parameters; the body may then contain only `@title`, `@text`, and `@code`. It is a special question that contains imperative PHP code that is executed on instantiation and generates the question itself.
+- `@question order` _min_ _max_ (Ordered multi-choice question) Similar to the multi-choice question, but the user needs to select (drag and drop) the correct items and put them in the right order. The items are specified using special `@item` sections. The _min_-_max_ range is used to determine how many items are offered to the user when the question is instantiated.
+- `@question text` _maxlen_ _regex_ (Text question) A question where the result is a text string. The _maxlen_ parameter defines the maximum allowed length of the answer string (it must not exceed 65000). The _regex_ parameter defines a regular expression that the answer must match (in [PCRE syntax](https://www.php.net/manual/en/reference.pcre.pattern.syntax.php)). If the regex is empty, the answer must be validated by the teacher manually (i.e., it is an open question).
+- `@question dynamic` (Dynamically generated question) This question type has no parameters; the body may contain only the `@title`, `@text`, and `@code` blocks. It is a special question that contains imperative PHP code, which is executed on instantiation and generates the question itself.
 
-The numeric parameters in `num` and `nums` questions can use decimal text format, hexadecimal (with the C-style prefix `0x`), or binary (with the prefix `0b`). The encoding is not relevant, students can answer in any base they like.
+The numeric parameters of `num` and `nums` questions can be written in decimal, hexadecimal (with the C-style prefix `0x`), or binary (with the prefix `0b`) format. The encoding is not relevant; students can answer in any base they like.
 
-All questions should have a name and text. Single and multi-choice (including ordered) questions also have answer options specified in additional blocks. These blocks are explained below.
+All questions should have a name (title) and text. Single and multi-choice (including ordered) questions also have answer options specified in additional blocks. These blocks are explained below.
 
 ### Name of the question
 
@@ -44,7 +46,7 @@ Example:
 @en
 What is the origin of the name "Bluetooth" that refers to the wireless technology standard for exchanging data over short distances?
 @cs
-Jaký je původ názvu "Bluetooth", který se vztahuje k bezdrátné technologii pro výměnu dat na krátké vzdálenosti?
+Jaký je původ názvu "Bluetooth", který se vztahuje k bezdrátové technologii pro výměnu dat na krátké vzdálenosti?
 @/text
 ```
 
@@ -54,9 +56,11 @@ There may be several different kinds of answer options, depending on the questio
 
 - `@correct` - beginning of a correct answer option text
 - `@wrong` - beginning of an incorrect answer option text
-- `@else` - a mutually exclusive answer used to pair correct and incorrect options (only one of them will be offered to the user in the question).
+- `@else` - a mutually exclusive answer used to pair correct and incorrect options (only one of them will be offered to the user in the question)
 
-The `@else` is useful only in the case of multi-choice answers, where an arbitrary sub-selection of correct answer options is used when the question is generated. In single best answer questions, the correct answer must always be present, so it makes no sense to pair it with a mutually exclusive wrong answer (that would never be selected).
+The `@else` tag is useful only in the case of multi-choice questions, where an arbitrary sub-selection of correct answer options is used when the question is generated. In single best answer questions, the correct answer must always be present, so it makes no sense to pair it with a mutually exclusive wrong answer (which would never be selected).
+
+The `@else` tag can be used only in a sequence `@correct` --- `@else` --- `@/wrong`, the `@/wrong` closing tag is here to emphasize that the else basically ended the correct block and opened an associated wrong block.
 
 Examples:
 
@@ -80,21 +84,21 @@ Although the answer options are mainly intended for single and multi-choice ques
 
 ### Items for ordered multi-choice (drag'n'drop) questions
 
-All answer options are specified using `@item` tags instead of `@correct/@wrong` tags (and unlike the previous types, they do not have `@else` either). Additionally, the opening item tag may hold up to three additional parameters:
+All answer options are specified using `@item` tags instead of `@correct`/`@wrong` tags (and, unlike the previous types, they do not support `@else`). Additionally, the opening `@item` tag may take up to three parameters:
 
-`@item [ <correct-order> [ <flags> [ <group> ] ] ]`
+`@item [ <correct-order> [ <flags> ] [ <group> ] ]`
 
 - _correct-order_ is either a number (used to determine whether the selected items are in the correct order) or the `null` literal if the item should not be selected (i.e., it represents an incorrect answer option). The default value is `null` if no parameters are given. Multiple items may have the same correct-order number; in that case, their relative order is irrelevant (the student may place them in any order relative to each other).
-- _flags_ are encoded as sequence of chars (no whitespace), each char represents one flag:
+- _flags_ are encoded as a sequence of characters (no whitespace); each character represents one flag:
   - `!` stands for _mandatory_ (this item is always present among the options when the question template is instantiated)
-  - `+` stands for _preselected_ (if present in the question instance, the item is pre-selected into the initial blank answer as a suggestion for the user)
-- _group_ is a string identifier referring to a group to which the item belongs. The purpose of a group is to indicate that some items should be selected together (an entire group is either added or not added when the question is instantiated). Group identifiers must not consist solely of flag characters (so we can distinguish whether `<flags>` are present during parsing) -- i.e., `!+` is a bad group identifier, `!a+` is fine.
+  - `+` stands for _preselected_ (if present in the question instance, the item is preselected in the initial answer as a suggestion for the user)
+- _group_ is a string identifier referring to a group to which the item belongs. The purpose of a group is to indicate that some items should be selected together (an entire group is either added or not added when the question is instantiated). Group identifiers must not consist solely of flag characters (so we can distinguish whether `<flags>` are present during parsing) -- e.g., `!+` is a bad group identifier, while `!a+` is fine.
 
 ### Language variants
 
 In the textual blocks (`@title`, `@text`, `@correct`, `@wrong`, `@item`), the text can be localized. Users may switch between languages during the test; only the selected translation is displayed. We support English (`en`) and Czech (`cs`) at the moment. Text/Markdown outside a localized section is added to all localizations.
 
-Tags `@en` and `@cs` start a localized section in the corresponding language. The localized section is ended implicitly if another localization section is opened or when the wrapping text block is closed. You may also terminate an opened localized section explicitly with the `@/en` and `@/cs` tags (after which a non-localized section will follow).
+The tags `@en` and `@cs` start a localized section in the corresponding language. A localized section ends implicitly when another localized section is opened or when the enclosing text block is closed. You may also terminate an open localized section explicitly with the `@/en` or `@/cs` tag (after which a non-localized section follows).
 
 Example:
 
@@ -127,13 +131,13 @@ Note that the text is in Markdown, so the line break will be ignored once render
 
 ### Preprocessor
 
-To prevent text duplication and to allow modularization of the question templates, we have a simple text preprocessor integrated in the questions parser. The preprocessor has two functions: file includes (similar to their counterparts in C) and text snippets (like trivial C macros that can be defined and pasted).
+To prevent text duplication and to allow modularization of the question templates, we have a simple text preprocessor integrated into the question parser. The preprocessor has two functions: file includes (similar to their counterparts in C) and text snippets (like trivial C macros that can be defined and pasted).
 
-`@include <path>` inserts a file in the same way as a C macro preprocessor (i.e., replaces the include directive with the contents of the included file). The `<path>` is a relative or absolute path to the included file and must not contain any whitespace. Relative paths are resolved using the parent file's directory as the base path. Includes may be recursive, but they must not form a cycle (there is no prevention mechanism like header guards or `#pragma once`). Content parsing and validation are performed **after** preprocessing, so the included content may not be valid until after preprocessing (e.g., it is fine to insert one file containing an opening tag and another file containing the corresponding closing tag).
+`@include <path>` inserts a file in the same way as the C preprocessor (i.e., it replaces the include directive with the contents of the included file). The `<path>` is a relative or absolute path to the included file and must not contain any whitespace. Relative paths are resolved using the parent file's directory as the base path. Includes may be nested, but they must not form a cycle (there is no prevention mechanism like header guards or `#pragma once`). Content parsing and validation are performed **after** preprocessing, so the included content does not have to be valid on its own (e.g., it is fine to insert one file containing an opening tag and another file containing the corresponding closing tag).
 
-A **snippet** is a piece of text that can be pasted into various places in the text. It is useful for repeated content (for example common instructions that repeat in every question from one group). Like a macro, a snippet is substituted before the subsequent parsing of the file content (so it may contain arbitrary `@` directives, except nested snippet declarations and includes).
+A **snippet** is a piece of text that can be pasted into various places in the text. It is useful for repeated content (for example, common instructions that are repeated in every question from one group). Like a macro, a snippet is substituted before the subsequent parsing of the file content (so it may contain arbitrary `@` directives, except nested snippet declarations and includes).
 
-The snippet is wrapped in a `@snippet` block tag; the opening tag must be given a unique snippet identifier. The snippet is inserted into the code using the `@paste <snippet-id>` tag. A snippet must be declared before it is used.
+The snippet is wrapped in a `@snippet` block; the opening tag must be given a unique snippet identifier. The snippet is inserted into the text using the `@paste <snippet-id>` tag. A snippet must be declared before it is used.
 
 Example:
 
@@ -154,18 +158,18 @@ And then somewhere else in the file (or in another file where the snippet declar
 
 ### Comments
 
-Anything located in between the tags `@comment` and `@/comment` is ignored completely. If `@/comment` is missing, everything up to the end of the file is commented out (that is, processing does not continue any further, even if the file were, for example, included).
+Anything located between the `@comment` and `@/comment` tags is ignored completely. If `@/comment` is missing, everything up to the end of the file is commented out (that is, processing does not continue any further, even if the file is, for example, included in another file).
 
 ### Dynamic questions
 
-Questions of type `dynamic` do not have a list of answers. Instead, they should contain _code_ (inside the `@code` tag) that generates the question itself. This code imperatively specifies the question type (`single`, `multi`, `num`, ...). The code is written in PHP and is interpreted entirely in the context of a method that is executed on an instance of a special class. This class already provides certain protected methods that serve as an interface for modifying text, adding answers, and so on. In the code, it is possible to use only these API methods and basic internal PHP functions (for working with arrays, strings, numbers, ...). Functions and classes for working with files, databases, network APIs, and so on are not available.
+Questions of type `dynamic` do not have a list of answers. Instead, they should contain _code_ (inside the `@code` block) that generates the question itself. This code imperatively specifies the question type (`single`, `multi`, `num`, ...). The code is written in PHP and is interpreted entirely in the context of a method that is executed on an instance of a special class. This class already provides certain protected methods that serve as an interface for modifying text, adding answers, and so on. In the code, it is possible to use only these API methods and basic internal PHP functions (for working with arrays, strings, numbers, ...). Functions and classes for working with files, databases, network APIs, and so on are not available.
 
 The wrapper class provides the following methods for the code (these are `protected` methods of the [`DynamicQuestionBase` class](../../app/Helpers/DynamicQuestionBase.php)):
 
 - `init(string $type): IQuestion` Creates an instance of a class that implements the `IQuestion` interface. The classes are identified by strings stored in their `TYPE` constants:
   - `'single'` for single best answer questions (`QuestionSingle` class)
   - `'multi'` for multi-choice questions (`QuestionMulti` class)
-  - `'numeric'` for numeric questions (`QuestionNumeric` class) that implements `num`, `nums`, and `nums-open` question variants
+  - `'numeric'` for numeric questions (`QuestionNumeric` class), which implements the `num`, `nums`, and `nums-open` question variants (clarification: question **variants** `num`, `nums`, and `nums-open` are used in the input files, `numeric` is the type used internally in Quixam, so `numeric` should be passed to the `init` method)
   - `'order'` for ordered multi-choice questions (`QuestionOrder` class)
   - `'text'` for text questions (`QuestionText` class)
 
@@ -173,19 +177,20 @@ The wrapper class provides the following methods for the code (these are `protec
 - `appendText(string $text, $locales = ['en', 'cs']): void` Appends the given text (Markdown) to the existing question text for the given locales.
 - `replaceText($search, $replace, $locales = ['en', 'cs'], bool $preg = false): void` Replaces occurrences of the search string with the replacement string in the question text for the given locales. If `$preg` is `true`, the search string is treated as a regular expression (in [PCRE syntax](https://www.php.net/manual/en/reference.pcre.pattern.syntax.php)) and the replacement string can contain backreferences.
 - `random(int $min = 0, $max = null)` Generates a random integer between the given bounds (inclusive). This random generator is bound to the random seed that is set at the moment of question instantiation. Using this generator is recommended to ensure deterministic behavior for debugging while still providing variability in the generated questions for different students.
-- `protected function shuffleArray(array &$array)` Shuffles the given array in place. Like the `random` method, it is bound to the fixed random seed.
+- `shuffleArray(array &$array)` Shuffles the given array in place. Like the `random` method, it is bound to the fixed random seed.
 
-A recommended way to prepare the text is to use the `@text` block (outside the `@code` block) to create a template with placeholders. You may use any placeholder format you like (e.g., `{{placeholder}}` or `#PLACEHOLDER#`), preferably one that is unlikely to appear in the text itself. Then, in the code block, you can generate the question and replace the placeholders (such as actual numeric values) with the generated content using the `replaceText` method. With the help of regular expressions, you may even remove unwanted parts between two placeholders.
+A recommended way to prepare the text is to use the `@text` block (outside the `@code` block) to create a template with placeholders. You may use any placeholder format you like (e.g., `{{placeholder}}` or `#PLACEHOLDER#`), preferably one that is unlikely to appear in the text itself. Then, in the code block, you can generate the question and replace the placeholders with the generated content (such as actual numeric values) using the `replaceText` method. With the help of regular expressions, you may even remove unwanted parts between two placeholders.
 
 The question parameters and correct answers need to be set via the object provided by the `init` method. For that, you need to study the methods of the aforementioned implementations of the `IQuestion` interface. A simple example of a numeric question is provided in the [startrek/warp/time-calc.md](startrek/warp/time-calc.md) file. The part in the `@code` block that generates the question is as follows:
 
 ```php
-    $question = $this->init('numeric');   // creates an instance of QuestionNumeric class
+    $question = $this->init('numeric');   // creates an instance of the QuestionNumeric class
+    // this is just an API sample, the actual values are usually computed from the parameters, that should be injected into the question text
     $question->setLimits(1, 1);           // how many numbers are expected in the answer (min, max)
     $question->setCorrectAnswer([ 42 ]);  // inject the calculated time as the correct answer
 ```
 
-Finally, let us note that the _code_ is expected to be simple, so you may not declare classes or functions in it. However, should you need to use functions, you may declare them as anonymous functions (i.e. PHP version of lambdas) and assign them to variables:
+Finally, let us note that the _code_ is expected to be simple, so you may not declare classes or functions in it. However, should you need to use functions, you may declare them as anonymous functions (i.e., the PHP version of lambdas) and assign them to variables:
 
 ```php
     $myFunc = function($param) {
