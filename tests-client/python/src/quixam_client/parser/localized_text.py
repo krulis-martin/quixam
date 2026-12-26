@@ -2,15 +2,16 @@
 
 from quixam_client.helpers import LocalizedText
 
-LOCALES = ("en", "cs")
-"""Locales that can be used in the question files."""
-
 
 class LocalizedTextBuilder:
     """A builder of a localized text, which accumulates the lines of the text as they are parsed."""
 
-    def __init__(self) -> None:
-        self._lines: dict[str, list[str]] = {locale: [] for locale in LOCALES}
+    def __init__(self, known_locales: set[str] = ('en', 'cs')) -> None:
+        """Create a builder of a localized text.
+        :param known_locales: The locales that are supported, currently only `en` and `cs`.
+                              Left for future extensions/configurations.
+        """
+        self._lines: dict[str, list[str]] = {locale: [] for locale in known_locales}
 
     def append(self, locale: str | None, line: str) -> None:
         """Append a line to the text.

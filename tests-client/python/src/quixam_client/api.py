@@ -23,6 +23,9 @@ from quixam_client.helpers import LocalizedText
 
 _USER_AGENT = f"quixam-client/{__version__}"
 
+_API_PREFIX = "/rest"
+"""Path of the REST API relative to the base URL of Quixam; it is the common prefix of all endpoints."""
+
 
 def _json_default(value: Any) -> Any:
     """Convert an object to plain JSON data; it is used as the `default` hook of `json.dumps`.
@@ -338,13 +341,14 @@ class ApiClient:
         data class where needed.
 
         :param method: HTTP method (GET, POST, or DELETE).
-        :param endpoint: Path of the endpoint relative to the base URL (e.g., `/rest/terms`).
+        :param endpoint: Path of the endpoint relative to the root of the REST API (e.g., `/terms`);
+            the prefix of the API (`/rest`) is added automatically.
         :param query: Parameters of the query string.
         :param body: Data sent in the body of the request (not used by GET and DELETE).
         :return: The decoded payload of the response.
         :raises ApiError: If the call fails.
         """
-        url = self._url + endpoint
+        url = self._url + _API_PREFIX + endpoint
         if query:
             url += "?" + urllib.parse.urlencode(query)
 
@@ -407,7 +411,7 @@ class ApiClient:
         body: dict[str, Any] = {"login": login, "password": password}
         if expiration is not None:
             body["expiration"] = expiration
-        return self._set_token(self._request("POST", "/rest/login", body=body))
+        return self._set_token(self._request("POST", "/login", body=body))
 
     def refresh_token(self) -> str:
         """Exchange the current token for a new one. The new token becomes the current token of the client.
@@ -416,7 +420,7 @@ class ApiClient:
 
         :return: The new token.
         """
-        return self._set_token(self._request("POST", "/rest/refresh"))
+        return self._set_token(self._request("POST", "/refresh"))
 
     #
     # Test templates
@@ -428,7 +432,7 @@ class ApiClient:
         :param test_id: External ID of the test template.
         :return: The external IDs of the questions of every group (indexed by the external IDs of the groups).
         """
-        return _to_dict(self._request("GET", f"/rest/templates/test/{_quote(test_id)}"))
+        return _to_dict(self._request("GET", f"/templates/test/{_quote(test_id)}"))
 
     def set_grading(self, test_id: str, grading: Mapping[str, int | None]) -> None:
         """Set the grading of a test template.
@@ -437,7 +441,7 @@ class ApiClient:
         :param grading: Minimal points of every grade, ordered from the best grade to the worst.
             Only the last threshold may be None (no lower limit).
         """
-        self._request("POST", f"/rest/templates/test/{_quote(test_id)}/grading", body={"grading": grading})
+        self._request("POST", f"/templates/test/{_quote(test_id)}/grading", body={"grading": grading})
 
     def add_group(
         self,
@@ -445,8 +449,8 @@ class ApiClient:
         group_id: str,
         *,
         points: int,
-        points_per_item: int,
-        count: int,
+        points_per_item: int = 0,
+        count: int = 1,
         ordering: int,
     ) -> None:
         """Create a question group, or update it if it already exists.
@@ -458,7 +462,7 @@ class ApiClient:
         :param count: Number of questions selected from the group when a test is generated.
         :param ordering: Position of the group in the test.
         """
-        endpoint = f"/rest/templates/test/{_quote(test_id)}/group/{_quote(group_id)}"
+        endpoint = f"/templates/test/{_quote(test_id)}/group/{_quote(group_id)}"
         body = {"points": points, "pointsPerItem": points_per_item, "count": count, "ordering": ordering}
         self._request("POST", endpoint, body=body)
 
@@ -468,7 +472,7 @@ class ApiClient:
         :param test_id: External ID of the test template.
         :param group_id: External ID of the group.
         """
-        self._request("DELETE", f"/rest/templates/test/{_quote(test_id)}/group/{_quote(group_id)}")
+        self._request("DELETE", f"/templates/test/{_quote(test_id)}/group/{_quote(group_id)}")
 
     def add_question(
         self,
@@ -492,9 +496,7 @@ class ApiClient:
         :param data: Content of the question; its structure depends on the type. The localized parts
             (e.g., the text of the question) may be given as `LocalizedText` objects.
         """
-        endpoint = (
-            f"/rest/templates/test/{_quote(test_id)}/group/{_quote(group_id)}/question/{_quote(question_id)}"
-        )
+        endpoint = f"/templates/test/{_quote(test_id)}/group/{_quote(group_id)}/question/{_quote(question_id)}"
         body = {"type": type, "caption_en": caption.get("en"), "caption_cs": caption.get("cs"), "data": data}
         self._request("POST", endpoint, body=body)
 
@@ -505,9 +507,7 @@ class ApiClient:
         :param group_id: External ID of the group.
         :param question_id: External ID of the question.
         """
-        endpoint = (
-            f"/rest/templates/test/{_quote(test_id)}/group/{_quote(group_id)}/question/{_quote(question_id)}"
-        )
+        endpoint = f"/templates/test/{_quote(test_id)}/group/{_quote(group_id)}/question/{_quote(question_id)}"
         self._request("DELETE", endpoint)
 
     #
@@ -520,7 +520,7 @@ class ApiClient:
         :param test_id: External ID of a test template; if given, only its terms are returned.
         :return: The terms.
         """
-        terms = self._request("GET", "/rest/terms", query={"testId": test_id} if test_id else None)
+        terms = self._request("GET", "/terms", query={"testId": test_id} if test_id else None)
         return [Term.from_json(term) for term in terms]
 
     def add_term(
@@ -554,14 +554,14 @@ class ApiClient:
             "supervisors": list(supervisors),
             "note": note,
         }
-        return Term.from_json(self._request("POST", f"/rest/terms/{_quote(test_id)}", body=body))
+        return Term.from_json(self._request("POST", f"/terms/{_quote(test_id)}", body=body))
 
     def remove_term(self, term_id: str) -> None:
         """Remove a term. An archived term and a term with enrolled users cannot be removed.
 
         :param term_id: Internal ID of the term (the `id` of a `Term`).
         """
-        self._request("DELETE", f"/rest/term/{_quote(term_id)}")
+        self._request("DELETE", f"/term/{_quote(term_id)}")
 
     def register_users(self, term_id: str, users: Sequence[UserRef]) -> None:
         """Register users for a term, so they can enroll in it.
@@ -573,7 +573,7 @@ class ApiClient:
         :param users: Users to register. Every user must have at least one of the identifiers set;
             a user without an account must have the external ID or the email.
         """
-        self._request("POST", f"/rest/term/{_quote(term_id)}/users", body={"users": list(users)})
+        self._request("POST", f"/term/{_quote(term_id)}/users", body={"users": list(users)})
 
     #
     # Answers and their grading
@@ -585,7 +585,7 @@ class ApiClient:
         :param term_id: Internal ID of the term (the `id` of a `Term`).
         :return: The answers.
         """
-        answers = self._request("GET", f"/rest/term/{_quote(term_id)}/answers")
+        answers = self._request("GET", f"/term/{_quote(term_id)}/answers")
         return [Answer.from_json(answer) for answer in answers]
 
     def grade_answer(
@@ -616,5 +616,5 @@ class ApiClient:
         if not body:
             return False  # there is nothing to change, so the API is not called
 
-        result = self._request("POST", f"/rest/grade-answer/{_quote(question_id)}", body=body)
+        result = self._request("POST", f"/grade-answer/{_quote(question_id)}", body=body)
         return bool(_to_dict(result).get("changed"))
