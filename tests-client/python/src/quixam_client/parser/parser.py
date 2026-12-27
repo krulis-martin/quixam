@@ -7,6 +7,7 @@ from typing import NamedTuple
 
 from quixam_client.parser.localized_text import LocalizedTextBuilder
 from quixam_client.parser.question import ParsedItem, ParsedQuestion
+from quixam_client.parser.reporter import NullReporter, Reporter
 from quixam_client.parser.text_file import TextFile
 
 # Opening tags of the top-level sections.
@@ -37,16 +38,28 @@ def _get_tag(file: TextFile) -> _Tag | None:
 class Parser:
     """A parser that converts a question file to the structure with the data of the question.
 
-    The parser is an object, so it may hold configuration parameters (not that there are any now).
+    The parser is an object, so it may hold configuration parameters (the known locales and the reporter).
     """
 
-    def __init__(self, known_locales: set[str] = ('en', 'cs')) -> None:
+    def __init__(self, known_locales: set[str] = ('en', 'cs'), reporter: Reporter | None = None) -> None:
         """Create a parser of question files.
 
         :param known_locales: The locales that are supported, currently only `en` and `cs`.
                               Left for future extensions/configurations.
+        :param reporter: Receiver of the debug messages, information, and warnings produced during parsing.
+                         A `NullReporter`, which discards them, is used if it is not given.
         """
         self._known_locales = known_locales
+        self._reporter = reporter if reporter is not None else NullReporter()
+
+    @property
+    def reporter(self) -> Reporter:
+        """Receiver of the messages produced during parsing (errors are raised as `ParserError` instead)."""
+        return self._reporter
+
+    @reporter.setter
+    def reporter(self, reporter: Reporter | None = None) -> None:
+        self._reporter = reporter if reporter is not None else NullReporter()
 
     def parse_file(self, path: Path | str) -> ParsedQuestion:
         """Load a question file and parse it into a new question structure.
@@ -57,16 +70,25 @@ class Parser:
         :return: The parsed data.
         :raises ParserError: If a file cannot be loaded or the content is not valid.
         """
-        file = TextFile.load(path)
+        self._reporter.info(f"Parsing file '{path}'.")
+        file = TextFile.load(path, self._reporter)
         question = ParsedQuestion()
         texts = {"title": LocalizedTextBuilder(self._known_locales),
                  "text": LocalizedTextBuilder(self._known_locales)}
+        seen: set[str] = set()  # names of the sections kept in `texts` that have already appeared in the file
+        ignored = 0  # number of non-empty lines outside the sections
+        first_ignored = ()  # locations of the first of them
 
         file.rewind()
         while not file.at_end:
             tag = _get_tag(file)
             if tag is None:
-                file.advance()  # the lines outside the sections are ignored
+                # the lines outside the sections are ignored
+                if file.current.strip():
+                    if not ignored:
+                        first_ignored = file.current_locations
+                    ignored += 1
+                file.advance()
                 continue
             if tag.closing:
                 raise file.error(f"Unexpected closing tag @/{tag.name}.")
@@ -75,6 +97,12 @@ class Parser:
                 case "question":
                     self._process_tag_question(file, question, tag.params)
                 case "title" | "text":
+                    if tag.name in seen:
+                        self._reporter.warning(
+                            f"The @{tag.name} section is repeated; its content is appended to the previous one.",
+                            file.current_locations,
+                        )
+                    seen.add(tag.name)
                     file.advance()
                     self._load_text(file, texts[tag.name], tag.name, SECTION_TAGS)
                 case "correct":
@@ -88,11 +116,31 @@ class Parser:
                 case _:
                     raise file.error(f"Unknown tag @{tag.name}.")
 
+        if ignored:
+            count = "1 non-empty line" if ignored == 1 else f"{ignored} non-empty lines"
+            self._reporter.warning(f"Text outside the sections is ignored ({count} starting here).", first_ignored)
         if not question.type:
             raise file.error("The @question tag is missing.")
         question.title = texts["title"].build()
         question.text = texts["text"].build()
+        self._report_question(question)
         return question
+
+    def _report_question(self, question: ParsedQuestion) -> None:
+        """Report a successfully parsed question on one line (its type, parameters, title, and sizes of its parts)."""
+        parameters = " ".join(question.parameters) or "none"
+        # the title is taken in the first locale it has; a title of several lines is joined into one
+        title = " ".join(next(iter(question.title.values()), "").split())
+        title = f"'{title}'" if title else "none"
+
+        parts = [f"type '{question.type}'", f"parameters {parameters}", f"title {title}"]
+        if question.answers:
+            parts.append(f"answers {len(question.answers)} ({len(question.correct)} correct)")
+        if question.items:
+            parts.append(f"items {len(question.items)}")
+        if question.code_lines:
+            parts.append(f"code lines {len(question.code_lines)}")
+        self._reporter.debug(f"Parsed question: {', '.join(parts)}.")
 
     def _load_text(
         self,

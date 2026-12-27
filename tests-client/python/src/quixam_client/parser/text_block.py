@@ -70,6 +70,11 @@ class TextBlock:
         """Text of the current line."""
         return self._text[self._position].text
 
+    @property
+    def current_locations(self) -> tuple[Location, ...]:
+        """Locations of the current line (see `TextLine`); the file as a whole if there is no current line."""
+        return (Location(self.path),) if self.at_end else self._text[self._position].locations
+
     def advance(self) -> None:
         """Move the reading position to the next line."""
         if not self.at_end:
@@ -77,5 +82,4 @@ class TextBlock:
 
     def error(self, message: str) -> ParserError:
         """Create an error that refers to the current line (or to the whole file if there is no current line)."""
-        locations = (Location(self.path),) if self.at_end else self._text[self._position].locations
-        return ParserError(message, locations)
+        return ParserError(message, self.current_locations)

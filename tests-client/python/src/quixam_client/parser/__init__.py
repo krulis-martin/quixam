@@ -9,7 +9,7 @@ Both steps raise `ParserError` if the file is not valid.
 """
 
 from quixam_client.parser.error import Location, ParserError
-from quixam_client.parser.localized_text import LOCALES, LocalizedTextBuilder
+from quixam_client.parser.localized_text import LocalizedTextBuilder
 from quixam_client.parser.parser import Parser
 from quixam_client.parser.question import ParsedItem, ParsedQuestion
 from quixam_client.parser.text_block import TextBlock
@@ -17,7 +17,6 @@ from quixam_client.parser.text_file import TextFile
 from quixam_client.parser.text_snippet import TextSnippet
 
 __all__ = [
-    "LOCALES",
     "LocalizedTextBuilder",
     "Location",
     "ParsedItem",
