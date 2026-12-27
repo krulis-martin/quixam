@@ -13,9 +13,10 @@
 		"firebase/php-jwt": "^7.3",
 		"gedmo/doctrine-extensions": "^3.22",
 		"latte/latte": "^3.1",
+		"league/commonmark": "^2.11",
 		"nette/application": "^3.3",
 		"nette/bootstrap": "^3.3",
-		"nette/caching": "^3.4",
+		"nette/caching": "^4.0",
 		"nette/database": "^3.2",
 		"nette/di": "^3.2",
 		"nette/forms": "^3.3",
@@ -30,8 +31,7 @@
 		"nettrine/extensions-atlantic18": "^0.7",
 		"nettrine/orm": "^0.10",
 		"ramsey/uuid-doctrine": "^2.1",
-		"tracy/tracy": "^2.12",
-		"league/commonmark": "^2.10"
+		"tracy/tracy": "^2.12"
 	},
 	"require-dev": {
 		"nette/tester": "^2.7",
