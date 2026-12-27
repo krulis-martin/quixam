@@ -2,9 +2,10 @@
 
 import re
 from collections.abc import Sequence
+from pathlib import Path
 from typing import NamedTuple
 
-from quixam_client.parser.localized_text import LOCALES, LocalizedTextBuilder
+from quixam_client.parser.localized_text import LocalizedTextBuilder
 from quixam_client.parser.question import ParsedItem, ParsedQuestion
 from quixam_client.parser.text_file import TextFile
 
@@ -39,15 +40,27 @@ class Parser:
     The parser is an object, so it may hold configuration parameters (not that there are any now).
     """
 
-    def parse_file(self, file: TextFile) -> ParsedQuestion:
-        """Parse a file and fill in a new question structure.
+    def __init__(self, known_locales: set[str] = ('en', 'cs')) -> None:
+        """Create a parser of question files.
 
-        :param file: The file to parse.
-        :return: The parsed data.
-        :raises ParserError: If the content of the file is not valid.
+        :param known_locales: The locales that are supported, currently only `en` and `cs`.
+                              Left for future extensions/configurations.
         """
+        self._known_locales = known_locales
+
+    def parse_file(self, path: Path | str) -> ParsedQuestion:
+        """Load a question file and parse it into a new question structure.
+
+        The file is loaded by `TextFile.load`, which also runs the preprocessor (comments, includes, and snippets).
+
+        :param path: Path to the file to parse.
+        :return: The parsed data.
+        :raises ParserError: If a file cannot be loaded or the content is not valid.
+        """
+        file = TextFile.load(path)
         question = ParsedQuestion()
-        texts = {"title": LocalizedTextBuilder(), "text": LocalizedTextBuilder()}
+        texts = {"title": LocalizedTextBuilder(self._known_locales),
+                 "text": LocalizedTextBuilder(self._known_locales)}
 
         file.rewind()
         while not file.at_end:
@@ -111,7 +124,7 @@ class Parser:
                     raise file.error(f"Unexpected closing tag @/{tag.name} in a section with a localized text.")
             elif tag.name in implicit_end_tags:
                 return False
-            elif tag.name in LOCALES:
+            elif tag.name in self._known_locales:
                 locale = tag.name  # the start of the text in a specific locale
             else:
                 raise file.error(f"Unexpected tag @{tag.name} in a section with a localized text.")
@@ -133,14 +146,14 @@ class Parser:
 
     def _process_tag_correct(self, file: TextFile, question: ParsedQuestion) -> None:
         file.advance()
-        correct = LocalizedTextBuilder()
+        correct = LocalizedTextBuilder(self._known_locales)
         closed = self._load_text(file, correct, "correct", ("else", *SECTION_TAGS))
 
         # a correct answer may continue with the @else tag followed by a mutually exclusive wrong answer
         tag = None if closed or file.at_end else _get_tag(file)
         if tag is not None and not tag.closing and tag.name == "else":
             file.advance()
-            wrong = LocalizedTextBuilder()
+            wrong = LocalizedTextBuilder(self._known_locales)
             self._load_text(file, wrong, "wrong", SECTION_TAGS)
             question.append_correct_wrong(correct.build(), wrong.build())
         else:
@@ -148,7 +161,7 @@ class Parser:
 
     def _process_tag_wrong(self, file: TextFile, question: ParsedQuestion) -> None:
         file.advance()
-        wrong = LocalizedTextBuilder()
+        wrong = LocalizedTextBuilder(self._known_locales)
         self._load_text(file, wrong, "wrong", SECTION_TAGS)
         question.append_wrong(wrong.build())
 
@@ -168,10 +181,11 @@ class Parser:
             file.advance()
 
     def _process_tag_item(self, file: TextFile, question: ParsedQuestion, params: str) -> None:
-        # the parameters are [ <correct-order> [ <flags> [ <group> ] ] ], but the flags may be left out
+        # the parameters are [ <correct-order> [ <flags> ] [ <group> ] ]
+        # the group name must not contain only flag characters, so we can distinguish them
         tokens = params.split()
         correct_order = None
-        if tokens and tokens[0] != "null":
+        if tokens and tokens[0].lower() != "null":
             if not re.fullmatch(r"-?\d+", tokens[0]):
                 raise file.error(f"Invalid order '{tokens[0]}' of an item (an integer or null is expected).")
             correct_order = int(tokens[0])
@@ -183,6 +197,6 @@ class Parser:
         group = tokens[0] if tokens else None
 
         file.advance()
-        text = LocalizedTextBuilder()
+        text = LocalizedTextBuilder(self._known_locales)
         self._load_text(file, text, "item", SECTION_TAGS)
         question.append_item(ParsedItem(text.build(), correct_order, "!" in flags, "+" in flags, group))
