@@ -23,6 +23,7 @@ classifiers = [
 # Runtime dependencies (kept at a minimum on purpose).
 dependencies = [
     "PyYAML>=6.0",                      # parser of the YAML files
+    "rich>=13.0",                       # colored output of the CLI
     "tzdata; sys_platform == 'win32'",  # time zone database, which Windows does not provide
 ]
 

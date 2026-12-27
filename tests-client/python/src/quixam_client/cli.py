@@ -1,13 +1,17 @@
 """Command-line interface (the `quixam` command) built on top of the library."""
 
 import argparse
-import sys
+import logging
 from collections.abc import Sequence
 from pathlib import Path
+
+from rich.console import Console
 
 from quixam_client import __version__
 
 PROG = "quixam"
+
+_logger = logging.getLogger(__name__)
 
 # Values of the common options when they are not given on the command line. None means "not given",
 # so the value from the config file (or the built-in default) is used later.
@@ -53,7 +57,7 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
         "--check-only",
         action="store_true",
         default=argparse.SUPPRESS,
-        help="only verify the inputs; do not contact Quixam",
+        help="only verify the inputs; do not connect to Quixam REST API",
     )
     mode.add_argument(
         "--dry-run",
@@ -67,7 +71,7 @@ def _add_common_options(parser: argparse.ArgumentParser) -> None:
         "--quiet",
         action="store_true",
         default=argparse.SUPPRESS,
-        help="print only serious errors",
+        help="print only errors and warnings",
     )
     verbosity.add_argument(
         "-v",
@@ -215,6 +219,71 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return args
 
 
+# Styles of the rich console in which the messages are printed (info messages have the regular style).
+_STYLE_DEBUG = "grey50"
+_STYLE_SUCCESS = "green"
+_STYLE_WARNING = "yellow"
+_STYLE_ERROR = "red"
+
+
+class _ConsoleHandler(logging.Handler):
+    """A logging handler that prints the messages to the console in colors.
+
+    Errors of all kinds are red, warnings are yellow, and debug messages are gray. Info messages have
+    the regular color, unless they are logged with `extra={"success": True}`, which makes them green.
+    Errors and warnings also get the `Error:` and `Warning:` prefixes, so they can be recognized when
+    the colors are not available (e.g., when the output is redirected to a file).
+    Warnings and errors are printed to the standard error output, the other messages to the standard output.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        # The messages are printed as they are, so the features of the console that would alter them are
+        # turned off: the markup (square brackets), the emoji codes (e.g., `:100:`), the highlighting of
+        # numbers and paths, and the insertion of line breaks into the lines longer than the console.
+        options = {"markup": False, "emoji": False, "highlight": False, "soft_wrap": True}
+        self._stdout = Console(**options)
+        self._stderr = Console(stderr=True, **options)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        prefix = ""
+        if record.levelno >= logging.ERROR:
+            style, prefix = _STYLE_ERROR, "Error: "
+        elif record.levelno >= logging.WARNING:
+            style, prefix = _STYLE_WARNING, "Warning: "
+        elif record.levelno >= logging.INFO:
+            style = _STYLE_SUCCESS if getattr(record, "success", False) else None
+        else:
+            style = _STYLE_DEBUG
+
+        console = self._stderr if record.levelno >= logging.WARNING else self._stdout
+        try:
+            console.print(prefix + self.format(record), style=style)
+        except Exception:
+            self.handleError(record)
+
+
+def _setup_logging(quiet: bool, verbose: bool) -> None:
+    """Set up the logging of the whole package, so the messages are printed to the console.
+
+    Debug messages are printed only in the verbose mode. In the quiet mode, only warnings and errors are printed.
+
+    :param quiet: Whether the quiet mode is on (the `--quiet` option).
+    :param verbose: Whether the verbose mode is on (the `--verbose` option).
+    """
+    if quiet:
+        level = logging.WARNING
+    elif verbose:
+        level = logging.DEBUG
+    else:
+        level = logging.INFO
+
+    logger = logging.getLogger(__package__)  # the common ancestor of the loggers of all modules of the package
+    logger.setLevel(level)
+    if not any(isinstance(handler, _ConsoleHandler) for handler in logger.handlers):
+        logger.addHandler(_ConsoleHandler())
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point of the `quixam` command.
 
@@ -222,5 +291,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     :return: The process exit code.
     """
     args = parse_args(argv)
-    print(f"{PROG}: the '{args.command}' command is not implemented yet", file=sys.stderr)
+    _setup_logging(args.quiet, args.verbose)
+    _logger.error("The '%s' command is not implemented yet.", args.command)
     return 1

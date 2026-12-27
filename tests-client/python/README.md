@@ -75,7 +75,7 @@ These options apply to all commands and may be written before or after the comma
 | `-c`, `--config <PATH>`  | Path to the config file (default: `./config.yaml`).                                   |
 | `--check-only`           | Only verify the inputs; do not contact Quixam (see [below](#steps-of-a-command)).     |
 | `--dry-run`              | Show what would be done without changing anything (see [below](#steps-of-a-command)). |
-| `-q`, `--quiet`          | Print only serious errors (see [below](#verbosity)).                                  |
+| `-q`, `--quiet`          | Print only warnings and errors (see [below](#verbosity)).                             |
 | `-v`, `--verbose`        | Print much more detailed output (see [below](#verbosity)).                            |
 | `-h`, `--help`           | Show help; `quixam <COMMAND> --help` shows the help of one command.                   |
 | `-V`, `--version`        | Show the version of the client.                                                       |
@@ -108,7 +108,7 @@ What each step means for a particular command is listed in the [Commands](#comma
 
 By default, a command prints its progress, the changes it makes (or would make), warnings, and errors.
 
-- With `--quiet`, only serious errors are printed (the errors that make the command fail). Warnings, progress, and the lists of changes are not printed; the result is still reported by the exit code.
+- With `--quiet`, only warnings and errors are printed. The progress and the lists of changes are not printed; the result is still reported by the exit code.
 - With `--verbose`, the output is much more detailed (for example, every processed file and every request sent to Quixam).
 
 The two options cannot be used together.
