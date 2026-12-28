@@ -66,7 +66,7 @@ def setup_logging(quiet: bool, verbose: bool) -> None:
     else:
         level = logging.INFO
 
-    logger = logging.getLogger(__package__)  # the common ancestor of the loggers of all modules of the package
+    logger = logging.getLogger("quixam_client")  # the common ancestor of the loggers of all modules of the package
     logger.setLevel(level)
     if not any(isinstance(handler, ConsoleHandler) for handler in logger.handlers):
         logger.addHandler(ConsoleHandler())

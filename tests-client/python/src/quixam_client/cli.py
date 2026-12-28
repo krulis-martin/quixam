@@ -7,8 +7,7 @@ from pathlib import Path
 
 from quixam_client import __version__
 from quixam_client.api import ApiClient, ApiError
-from quixam_client.config import Config, ConfigError, load_config, load_token
-from quixam_client.console import setup_logging
+from quixam_client.helpers import Config, ConfigError, load_config, load_token, setup_logging
 from quixam_client.login import LoginError, login
 
 PROG = "quixam"

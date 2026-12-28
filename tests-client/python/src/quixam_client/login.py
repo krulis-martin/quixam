@@ -5,8 +5,7 @@ import getpass
 import logging
 
 from quixam_client.api import ApiClient, ApiError
-from quixam_client.config import Config, save_token
-from quixam_client.console import SUCCESS
+from quixam_client.helpers import SUCCESS, Config, save_token
 
 _logger = logging.getLogger(__name__)
 
