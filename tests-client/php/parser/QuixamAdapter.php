@@ -305,7 +305,7 @@ class Adapter
         }
 
         if (count($question->parameters) === 2) {
-            if (!is_string($question->parameters[1]) || !preg_match($question->parameters[1], '') === false) {
+            if (!is_string($question->parameters[1]) || preg_match($question->parameters[1], '') === false) {
                 throw new RuntimeException(
                     "The second parameter of text question is expected to be a valid regular expression!"
                 );
