@@ -5,8 +5,8 @@ import logging
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from quixam_client import __version__
-from quixam_client.adapter import Test, TestError
+from quixam_client import __version__, adapter
+from quixam_client.adapter import Term, TermError, Test, TestError
 from quixam_client.api import ApiClient, ApiError
 from quixam_client.helpers import Config, ConfigError, load_config, load_token, setup_logging
 from quixam_client.login import LoginError, ensure_login, login
@@ -261,11 +261,33 @@ def upload_template(args: argparse.Namespace, config: Config, api: ApiClient | N
     test.upload(api, args.dry_run)
 
 
+def sync_terms(args: argparse.Namespace, config: Config, api: ApiClient | None) -> None:
+    """Perform the `sync-terms` command: create and update the terms of a test template according to a CSV file.
+
+    :param args: Parsed command-line arguments.
+    :param config: Configuration of the client.
+    :param api: API client, which holds the stored token (if any); it may be None if only the file is checked.
+    :raises ApiError: If Quixam cannot be reached or the current terms cannot be loaded from it.
+    :raises ConfigError: If the token cannot be saved.
+    :raises LoginError: If there is no valid token.
+    :raises TermError: If the CSV file is not valid or the synchronization of any term has failed.
+    """
+    # step 1: load and verify the local file
+    terms = Term.load_terms(args.terms_csv, config.timezone, args.separator)
+    if args.check_only or api is None:
+        return
+
+    # steps 2 and 3: compare the terms with those in Quixam and make the changes (or only list them)
+    ensure_login(config, api, refresh=not args.dry_run)
+    adapter.sync_terms(api, args.test_id, terms, dry_run=args.dry_run, remove=args.remove_missing)
+
+
 # Functions that perform the commands (indexed by the names of the commands). The API client is None if only
 # the inputs are checked (the `--check-only` option), since neither the URL nor the token is needed in such case.
 _COMMANDS: dict[str, Callable[[argparse.Namespace, Config, ApiClient | None], None]] = {
     "login": login,
     "upload-template": upload_template,
+    "sync-terms": sync_terms,
 }
 
 
@@ -289,7 +311,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         api = None if args.check_only else _create_api(config)
         command(args, config, api)
-    except (ApiError, ConfigError, LoginError, TestError) as error:
+    except (ApiError, ConfigError, LoginError, TermError, TestError) as error:
         _logger.error("%s", error)
         return 1
     except KeyboardInterrupt:
