@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from quixam_client import __version__, adapter
-from quixam_client.adapter import Term, TermError, Test, TestError
+from quixam_client.adapter import Student, StudentError, Term, TermError, Test, TestError
 from quixam_client.api import ApiClient, ApiError
 from quixam_client.helpers import Config, ConfigError, load_config, load_token, setup_logging
 from quixam_client.login import LoginError, ensure_login, login
@@ -282,12 +282,34 @@ def sync_terms(args: argparse.Namespace, config: Config, api: ApiClient | None) 
     adapter.sync_terms(api, args.test_id, terms, dry_run=args.dry_run, remove=args.remove_missing)
 
 
+def register_students(args: argparse.Namespace, config: Config, api: ApiClient | None) -> None:
+    """Perform the `register-students` command: register the students from a CSV file for a term.
+
+    :param args: Parsed command-line arguments.
+    :param config: Configuration of the client.
+    :param api: API client, which holds the stored token (if any); it may be None if only the file is checked.
+    :raises ApiError: If Quixam cannot be reached or it refuses a request.
+    :raises ConfigError: If the token cannot be saved.
+    :raises LoginError: If there is no valid token.
+    :raises StudentError: If the CSV file is not valid or the students cannot be registered for the term.
+    """
+    # step 1: load and verify the local file
+    students = Student.load_students(args.students_csv, args.separator)
+    if args.check_only or api is None:
+        return
+
+    # steps 2 and 3: find the term and register the students (or only report what would be done)
+    ensure_login(config, api, refresh=not args.dry_run)
+    adapter.register_students(api, args.test_id, args.term_id, students, config.timezone, dry_run=args.dry_run)
+
+
 # Functions that perform the commands (indexed by the names of the commands). The API client is None if only
 # the inputs are checked (the `--check-only` option), since neither the URL nor the token is needed in such case.
 _COMMANDS: dict[str, Callable[[argparse.Namespace, Config, ApiClient | None], None]] = {
     "login": login,
     "upload-template": upload_template,
     "sync-terms": sync_terms,
+    "register-students": register_students,
 }
 
 
@@ -311,7 +333,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         api = None if args.check_only else _create_api(config)
         command(args, config, api)
-    except (ApiError, ConfigError, LoginError, TermError, TestError) as error:
+    except (ApiError, ConfigError, LoginError, StudentError, TermError, TestError) as error:
         _logger.error("%s", error)
         return 1
     except KeyboardInterrupt:

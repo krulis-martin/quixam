@@ -1,16 +1,15 @@
 """Terms of a test in a local CSV file and their synchronization to Quixam."""
 
-import csv
 import logging
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, tzinfo
 from pathlib import Path
 
 from quixam_client.api import ApiClient, ApiError, UserRef
 from quixam_client.api import Term as ApiTerm
-from quixam_client.helpers import SUCCESS, LocalizedText
+from quixam_client.helpers import SUCCESS, CsvError, LocalizedText, read_csv
 
 _logger = logging.getLogger(__name__)
 
@@ -37,52 +36,6 @@ class TermError(ValueError):
 def _normalize_id(external_id: str) -> str:
     """Convert the external ID of a term to a form suitable for comparison (Quixam ignores the case of the IDs)."""
     return external_id.casefold()
-
-
-def _read_csv(path: Path, separator: str) -> Iterator[tuple[int, dict[str, str]]]:
-    """Read the rows of a CSV file with a header line. Empty rows are skipped.
-
-    Unknown columns and cells that do not belong to any column are ignored, but a warning is logged.
-
-    :param path: Path to the CSV file.
-    :param separator: Separator of the cells.
-    :return: The line number of every row and its cells indexed by the names of the columns. The cells are stripped of
-        the surrounding white space; those missing at the end of the row are left out.
-    :raises TermError: If the file cannot be read, it is not a valid CSV file, or its header is not valid.
-    """
-    line = 1  # where the current row starts (a row may take several lines, if there are line breaks in its cells)
-    try:
-        # the encoding covers also files that start with the byte order mark (e.g., those saved by Excel)
-        with path.open(encoding="utf-8-sig", newline="") as file:
-            # the strict mode is important: otherwise, an unclosed quote would silently swallow the following rows
-            reader = csv.reader(file, delimiter=separator, strict=True)
-            header = [name.strip() for name in next(reader, [])]
-            if "externalId" not in header:
-                raise TermError(
-                    f"{path}:{line}: the required column 'externalId' is missing in the header "
-                    f"(the names must match exactly and they must be separated by '{separator}')."
-                )
-            repeated = [f"'{name}'" for name in _COLUMNS if header.count(name) > 1]
-            if repeated:
-                raise TermError(f"{path}:{line}: repeated columns in the header: {', '.join(repeated)}.")
-            unknown = [f"'{name}'" for name in header if name not in _COLUMNS]
-            if unknown:
-                _logger.warning("%s:%d: unknown columns are ignored: %s.", path, line, ", ".join(unknown))
-
-            line = reader.line_num + 1
-            for row in reader:
-                cells = [cell.strip() for cell in row]
-                if any(cells[len(header):]):
-                    _logger.warning("%s:%d: the cells beyond the last column of the header are ignored.", path, line)
-                if any(cells):
-                    yield line, dict(zip(header, cells))
-                line = reader.line_num + 1
-    except UnicodeError:
-        raise TermError(f"{path}: the file is not a text file in the UTF-8 encoding.") from None
-    except OSError as error:
-        raise TermError(f"{path}: the file cannot be read: {error.strerror}") from error
-    except csv.Error as error:
-        raise TermError(f"{path}:{line}: the row is not valid (are the quotes used properly?): {error}.") from error
 
 
 def _parse_date(value: str, timezone: tzinfo) -> datetime:
@@ -145,7 +98,7 @@ class Term:
 
     @classmethod
     def _from_row(cls, row: Mapping[str, str], timezone: tzinfo) -> "Term":
-        """Create a term from the cells of one row (see `_read_csv`).
+        """Create a term from the cells of one row (see `read_csv`).
 
         :raises TermError: If the external ID is missing or the date is not valid.
         """
@@ -173,9 +126,14 @@ class Term:
         :return: The loaded terms in the same order as in the file.
         :raises TermError: If the file cannot be read, it is not a valid CSV file, or any of the terms is not valid.
         """
+        try:
+            rows = read_csv(path, _COLUMNS, required=("externalId",), separator=separator)
+        except CsvError as error:
+            raise TermError(str(error)) from error  # the message already refers to the file
+
         terms: dict[str, Term] = {}  # indexed by the normalized external IDs
         invalid = 0
-        for line, row in _read_csv(path, separator):
+        for line, row in rows:
             try:
                 term = cls._from_row(row, timezone)
                 key = _normalize_id(term.external_id)
