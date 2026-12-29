@@ -6,13 +6,18 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from quixam_client import __version__
+from quixam_client.adapter import Test, TestError
 from quixam_client.api import ApiClient, ApiError
 from quixam_client.helpers import Config, ConfigError, load_config, load_token, setup_logging
-from quixam_client.login import LoginError, login
+from quixam_client.login import LoginError, ensure_login, login
 
 PROG = "quixam"
 
 _logger = logging.getLogger(__name__)
+
+#
+# Argument parsing and command dispatching
+#
 
 # Values of the common options when they are not given on the command line. None means "not given",
 # so the value from the config file (or the built-in default) is used later.
@@ -229,10 +234,38 @@ def _create_api(config: Config) -> ApiClient:
         raise ConfigError("The URL of Quixam is not configured (set `url` in the config file or use --url).")
     return ApiClient(config.url, load_token(config.token_file))
 
+#
+# Commands
+#
 
-# Functions that perform the commands (indexed by the names of the commands).
-_COMMANDS: dict[str, Callable[[argparse.Namespace, Config, ApiClient], None]] = {
+
+def upload_template(args: argparse.Namespace, config: Config, api: ApiClient | None) -> None:
+    """Perform the `upload-template` command: overwrite a test template in Quixam with the content of the local files.
+
+    :param args: Parsed command-line arguments.
+    :param config: Configuration of the client.
+    :param api: API client, which holds the stored token (if any); it may be None if only the files are checked.
+    :raises ApiError: If Quixam cannot be reached or it refuses a request.
+    :raises ConfigError: If the token cannot be saved.
+    :raises LoginError: If there is no valid token.
+    :raises TestError: If the local files are not valid.
+    """
+    # step 1: verify the local files (the parsed questions are kept in the test, so they are not parsed again later)
+    test = Test.load(args.template_yaml)
+    test.verify()
+    if args.check_only or api is None:
+        return
+
+    # steps 2 and 3: compare the test with the one in Quixam and make the changes (or only list them)
+    ensure_login(config, api, refresh=not args.dry_run)
+    test.upload(api, args.dry_run)
+
+
+# Functions that perform the commands (indexed by the names of the commands). The API client is None if only
+# the inputs are checked (the `--check-only` option), since neither the URL nor the token is needed in such case.
+_COMMANDS: dict[str, Callable[[argparse.Namespace, Config, ApiClient | None], None]] = {
     "login": login,
+    "upload-template": upload_template,
 }
 
 
@@ -254,8 +287,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         config = load_config(
             args.config, url=args.url, login=args.login, token_file=args.token_file, timezone=args.timezone
         )
-        command(args, config, _create_api(config))
-    except (ApiError, ConfigError, LoginError) as error:
+        api = None if args.check_only else _create_api(config)
+        command(args, config, api)
+    except (ApiError, ConfigError, LoginError, TestError) as error:
         _logger.error("%s", error)
         return 1
     except KeyboardInterrupt:
