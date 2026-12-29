@@ -301,7 +301,7 @@ class Group:
                 ordering=self.ordering,
             )
 
-        for question_id in self.questions_to_delete(existing_questions or ()):
+        for question_id in self.questions_to_delete(set(existing_questions or ())):
             _logger.info("Deleting question '%s' of group '%s'.", question_id, self.id)
             if not dry_run:
                 api.delete_question(test_id, self.id, question_id)
