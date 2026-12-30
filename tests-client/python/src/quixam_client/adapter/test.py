@@ -313,7 +313,8 @@ class Group:
             if not dry_run:
                 api.add_question(test_id, self.id, path.stem, **question)
 
-        _logger.info("Group '%s' was uploaded.", self.id, extra=SUCCESS)
+        if not dry_run:
+            _logger.info("Group '%s' was uploaded.", self.id, extra=SUCCESS)
         _logger.info("=====")
 
 
@@ -421,7 +422,7 @@ class Test:
         existing_structure = api.get_test_structure(self.id)
         _logger.debug("Current structure in Quixam: %s.", json.dumps(existing_structure, ensure_ascii=False))
         if dry_run:
-            _logger.info("Dry run: the following changes are only listed, nothing is modified in Quixam.")
+            _logger.warning("Dry run: the following changes are only listed, nothing is modified in Quixam.")
 
         # Quixam ignores the case of the IDs when it searches for them, so everything must be deleted before the upload;
         # otherwise, if only the case of a name was changed, the newly uploaded item would be deleted

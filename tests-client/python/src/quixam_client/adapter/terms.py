@@ -242,7 +242,7 @@ def sync_terms(
             _logger.warning("The term with internal ID '%s' has no external ID, so it is ignored.", api_term.id)
 
     if dry_run:
-        _logger.info("Dry run: the following changes are only listed, nothing is modified in Quixam.")
+        _logger.warning("Dry run: the following changes are only listed, nothing is modified in Quixam.")
 
     # The removal goes first, since Quixam ignores also the accents in the external IDs. If only the accents of an ID
     # were changed in the file, Quixam would update the existing term, which would be removed right after that.

@@ -123,7 +123,7 @@ def register_students(
     """
     term = _find_term(api, test_id, term_id)
     if dry_run:
-        _logger.info("Dry run: the following changes are only listed, nothing is modified in Quixam.")
+        _logger.warning("Dry run: the following changes are only listed, nothing is modified in Quixam.")
 
     # the details of the term are printed, so the user can check that it is the right one
     details = f"term '{term.external_id}'"
