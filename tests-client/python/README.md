@@ -2,8 +2,6 @@
 
 A Python library and command-line client for [Quixam](https://github.com/krulis-martin/quixam). It lets teachers prepare tests locally (as plain text files) and synchronize them with a Quixam instance over its REST API: test templates, test terms, student registrations, and the grading of open answers.
 
-> **Status:** under development. This document specifies the planned behavior of the `quixam` command; nothing is implemented yet.
-
 ## Installation
 
 ```bash
@@ -64,7 +62,7 @@ Rules:
 
 - The order of precedence is: command-line option, then the config file, then the default.
 - The config file is optional. If `config.yaml` does not exist in the working directory, the command still works as long as all parameters it needs are given by options. A missing file named explicitly by `--config` is an error.
-- A relative `token_file` in the config file is resolved against the directory of the config file. A relative path given by `--token-file` is resolved against the working directory.
+- A relative `token_file` in the config file (as well as the default one) is resolved against the directory of the config file. A relative path given by `--token-file` is resolved against the working directory.
 
 ## Common options
 
@@ -86,7 +84,7 @@ plus one option for each configuration parameter (see the table above).
 
 Every command works in three steps, and a step starts only if the previous one found no errors:
 
-1. **Verify the inputs.** The arguments and the input files are loaded and validated. Quixam is not contacted, so neither the `url` nor a token is needed.
+1. **Verify the inputs.** The arguments and the input files are loaded and validated. Quixam is not contacted, so neither the `url` nor a token is needed (except for `quixam login`, which verifies that the `url` is set).
 2. **Load data from Quixam and plan the changes.** The current state is read from Quixam, the changes are determined, and the command checks that they can be made. Only read-only requests are sent.
 3. **Perform the changes.**
 
@@ -128,7 +126,7 @@ Obtains an authentication token and saves it to the token file.
 - If a valid token is already stored, it is refreshed and no credentials are needed.
 - Otherwise, the command asks for the login (unless configured) and for the password (not echoed).
 - Only **local** Quixam passwords work; external authenticators (like CAS) are not supported.
-- All other commands refresh the stored token automatically each time they perform step 3.
+- All other commands refresh the stored token automatically right before step 2 (unless `--dry-run` is used).
 - There is no logout; delete the token file instead.
 
 Steps:
@@ -143,7 +141,7 @@ Uploads the content of a test template (question groups, questions, and grading)
 
 - Groups and questions are identified by the names of their directories and files. Those that already exist in Quixam are overwritten; the others are created.
 - Groups and questions that exist in Quixam but not locally are **removed**.
-- If a group selects more questions (`count`) than it contains, a warning is reported and the count is reduced.
+- If a group selects more questions (`count`) than it contains, a warning is reported and the count is reduced. A group without any questions is an error.
 
 Steps:
 
@@ -234,14 +232,14 @@ groups:
   <group-name-2>: ...
 ```
 
-- `grading` -- grades sorted from the best to the worst with their minimal points (integers). The last threshold may be `null` (anything below the previous threshold).
-- `groups` -- the names must match the directory names. `count` defaults to 1. If `pointsPerItem` is missing or zero, a question is graded as entirely correct or wrong for `points` (negative points are awarded for a wrong answer); otherwise `pointsPerItem` is added for each correct item or subtracted for each mistake.
+- `grading` -- grades sorted from the best to the worst with their minimal points (integers). The last threshold may be `null` (anything below the previous threshold). If `grading` is missing, the grading stored in Quixam is left unchanged.
+- `groups` -- the names must match the directory names. `count` defaults to 1; `points` defaults to 1 as well (or to 0 if `pointsPerItem` is used). If `pointsPerItem` is missing or zero, a question is graded as entirely correct or wrong for `points` (negative points are awarded for a wrong answer); otherwise `pointsPerItem` is added for each correct item or subtracted for each mistake.
 
 The format of the question files (Markdown with `@` tags) is described in [the question format documentation](https://github.com/krulis-martin/quixam/blob/main/tests-client/samples/README.md).
 
 What is verified:
 
-- **YAML file:** the required keys, numeric values, grading thresholds in descending order, a directory for every group, and at least `count` questions in every group (a warning).
+- **YAML file:** the required keys, numeric values, grading thresholds in descending order, a directory with at least one question for every group, and at least `count` questions in every group (a warning).
 - **Question files:** includes and snippets (missing files, cyclic includes, undeclared snippets), known and properly closed tags, exactly one `@question` tag with a known type and valid parameters, a title, and the sections and limits required by the question type (e.g., exactly one correct answer in a `single` question).
 - Question types that are not implemented yet (`nums-open`) are rejected.
 
@@ -279,7 +277,7 @@ A UTF-8 file with a header line. The cells are separated by commas, unless anoth
 | `externalId` | External ID of the student, unique among all users.   |
 | `email`      | Email of the student, unique among all users.         |
 
-What is verified: the header and both columns, at least one student, and an external ID or an email in every row.
+What is verified: the header and both columns, at least one student, an external ID or an email in every row, and no duplicate external IDs or emails.
 
 ### Answers JSON file
 
