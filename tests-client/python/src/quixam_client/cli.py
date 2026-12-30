@@ -6,9 +6,19 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from quixam_client import __version__, adapter
-from quixam_client.adapter import Student, StudentError, Term, TermError, Test, TestError
+from quixam_client.adapter import AnswerError, GradedAnswer, Student, StudentError, Term, TermError, Test, TestError
 from quixam_client.api import ApiClient, ApiError
-from quixam_client.helpers import Config, ConfigError, load_config, load_token, setup_logging
+from quixam_client.helpers import (
+    SUCCESS,
+    Config,
+    ConfigError,
+    FileError,
+    load_config,
+    load_token,
+    save_json,
+    setup_logging,
+    verify_output_file,
+)
 from quixam_client.login import LoginError, ensure_login, login
 
 PROG = "quixam"
@@ -303,6 +313,56 @@ def register_students(args: argparse.Namespace, config: Config, api: ApiClient |
     adapter.register_students(api, args.test_id, args.term_id, students, config.timezone, dry_run=args.dry_run)
 
 
+def download_answers(args: argparse.Namespace, config: Config, api: ApiClient | None) -> None:
+    """Perform the `download-answers` command: save the answers to open-text questions of a term to a JSON file.
+
+    :param args: Parsed command-line arguments.
+    :param config: Configuration of the client.
+    :param api: API client, which holds the stored token (if any); it may be None if only the output file is checked.
+    :raises AnswerError: If the term does not exist or it has not finished yet.
+    :raises ApiError: If Quixam cannot be reached or it refuses a request.
+    :raises ConfigError: If the token cannot be saved.
+    :raises FileError: If the output file cannot be written.
+    :raises LoginError: If there is no valid token.
+    """
+    # step 1: verify the output file (without writing it)
+    verify_output_file(args.output_json)
+    if args.check_only or api is None:
+        return
+
+    # step 2: find the term and download its answers
+    ensure_login(config, api, refresh=not args.dry_run)
+    answers = adapter.download_answers(api, args.test_id, args.term_id)
+    if args.dry_run:
+        _logger.info("Dry run: %d answers would be saved to '%s'.", len(answers), args.output_json)
+        return
+
+    # step 3: save the answers
+    save_json(args.output_json, [answer.to_json() for answer in answers])
+    _logger.info("%d answers were saved to '%s'.", len(answers), args.output_json, extra=SUCCESS)
+
+
+def grade_answers(args: argparse.Namespace, config: Config, api: ApiClient | None) -> None:
+    """Perform the `grade-answers` command: upload the grading of open-text answers from a JSON file.
+
+    :param args: Parsed command-line arguments.
+    :param config: Configuration of the client.
+    :param api: API client, which holds the stored token (if any); it may be None if only the file is checked.
+    :raises AnswerError: If the JSON file is not valid or the grading of any answer was refused.
+    :raises ApiError: If Quixam cannot be reached or the user does not have access to it.
+    :raises ConfigError: If the token cannot be saved.
+    :raises LoginError: If there is no valid token.
+    """
+    # step 1: load and verify the local file
+    answers = GradedAnswer.load_answers(args.answers_json)
+    if args.check_only or api is None:
+        return
+
+    # steps 2 and 3: verify the access to Quixam and upload the grading (or only list the answers)
+    ensure_login(config, api, refresh=not args.dry_run)
+    adapter.grade_answers(api, answers, dry_run=args.dry_run)
+
+
 # Functions that perform the commands (indexed by the names of the commands). The API client is None if only
 # the inputs are checked (the `--check-only` option), since neither the URL nor the token is needed in such case.
 _COMMANDS: dict[str, Callable[[argparse.Namespace, Config, ApiClient | None], None]] = {
@@ -310,6 +370,8 @@ _COMMANDS: dict[str, Callable[[argparse.Namespace, Config, ApiClient | None], No
     "upload-template": upload_template,
     "sync-terms": sync_terms,
     "register-students": register_students,
+    "download-answers": download_answers,
+    "grade-answers": grade_answers,
 }
 
 
@@ -333,7 +395,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         api = None if args.check_only else _create_api(config)
         command(args, config, api)
-    except (ApiError, ConfigError, LoginError, StudentError, TermError, TestError) as error:
+    except (AnswerError, ApiError, ConfigError, FileError, LoginError, StudentError, TermError, TestError) as error:
         _logger.error("%s", error)
         return 1
     except KeyboardInterrupt:
