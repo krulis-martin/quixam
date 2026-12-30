@@ -11,7 +11,7 @@ pip install quixam-client
 The package provides:
 
 - the `quixam` command (also available as `python -m quixam_client`), described below,
-- the `quixam_client` library, which can be imported by Python scripts (to be documented later).
+- the `quixam_client` library, which can be imported by Python scripts (see [Using the library in Python scripts](#using-the-library-in-python-scripts)).
 
 ## Quick start
 
@@ -51,12 +51,12 @@ timezone: Europe/Prague
 
 Every parameter has a command-line option that overrides the value from the file:
 
-| Config key   | Option                | Default         | Description                                                    |
-| ------------ | --------------------- | --------------- | -------------------------------------------------------------- |
-| `url`        | `--url <URL>`         | (none)          | Base URL of the Quixam instance; required to contact Quixam.   |
-| `login`      | `--login <NAME>`      | (ask)           | Local login name used by `quixam login`.                       |
-| `token_file` | `--token-file <PATH>` | `./.auth-token` | Where the authentication token is stored.                      |
-| `timezone`   | `--timezone <NAME>`   | `UTC`           | Time zone for dates without one and for printed dates.         |
+| Config key   | Option                | Default         | Description                                                  |
+| ------------ | --------------------- | --------------- | ------------------------------------------------------------ |
+| `url`        | `--url <URL>`         | (none)          | Base URL of the Quixam instance; required to contact Quixam. |
+| `login`      | `--login <NAME>`      | (ask)           | Local login name used by `quixam login`.                     |
+| `token_file` | `--token-file <PATH>` | `./.auth-token` | Where the authentication token is stored.                    |
+| `timezone`   | `--timezone <NAME>`   | `UTC`           | Time zone for dates without one and for printed dates.       |
 
 Rules:
 
@@ -68,15 +68,15 @@ Rules:
 
 These options apply to all commands and may be written before or after the command name:
 
-| Option                   | Description                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| `-c`, `--config <PATH>`  | Path to the config file (default: `./config.yaml`).                                   |
-| `--check-only`           | Only verify the inputs; do not contact Quixam (see [below](#steps-of-a-command)).     |
-| `--dry-run`              | Show what would be done without changing anything (see [below](#steps-of-a-command)). |
-| `-q`, `--quiet`          | Print only warnings and errors (see [below](#verbosity)).                             |
-| `-v`, `--verbose`        | Print much more detailed output (see [below](#verbosity)).                            |
-| `-h`, `--help`           | Show help; `quixam <COMMAND> --help` shows the help of one command.                   |
-| `-V`, `--version`        | Show the version of the client.                                                       |
+| Option                  | Description                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `-c`, `--config <PATH>` | Path to the config file (default: `./config.yaml`).                                   |
+| `--check-only`          | Only verify the inputs; do not contact Quixam (see [below](#steps-of-a-command)).     |
+| `--dry-run`             | Show what would be done without changing anything (see [below](#steps-of-a-command)). |
+| `-q`, `--quiet`         | Print only warnings and errors (see [below](#verbosity)).                             |
+| `-v`, `--verbose`       | Print much more detailed output (see [below](#verbosity)).                            |
+| `-h`, `--help`          | Show help; `quixam <COMMAND> --help` shows the help of one command.                   |
+| `-V`, `--version`       | Show the version of the client.                                                       |
 
 plus one option for each configuration parameter (see the table above).
 
@@ -90,11 +90,11 @@ Every command works in three steps, and a step starts only if the previous one f
 
 The `--check-only` and `--dry-run` options stop the command early:
 
-| Options        | Steps performed | What you get                                                     |
-| -------------- | --------------- | ---------------------------------------------------------------- |
-| `--check-only` | 1               | A report of the problems found in the input files.               |
-| `--dry-run`    | 1 and 2         | The list of changes that would be made.                          |
-| (none)         | 1, 2, and 3     | The changes are made.                                            |
+| Options        | Steps performed | What you get                                       |
+| -------------- | --------------- | -------------------------------------------------- |
+| `--check-only` | 1               | A report of the problems found in the input files. |
+| `--dry-run`    | 1 and 2         | The list of changes that would be made.            |
+| (none)         | 1, 2, and 3     | The changes are made.                              |
 
 - The two options cannot be used together.
 - With either option, nothing is modified in Quixam and no local file is written. This includes the token file: with `--dry-run`, the stored token is used, but not refreshed.
@@ -153,10 +153,10 @@ Steps:
 
 Creates and updates the terms of the test template `<TEST_ID>` (external ID) according to a CSV file.
 
-| Option              | Description                                                        |
-| ------------------- | ------------------------------------------------------------------ |
-| `--remove-missing`  | Also remove the terms that exist in Quixam but not in the file.    |
-| `--separator <SEP>` | Cell separator of the CSV file (default: comma).                   |
+| Option              | Description                                                     |
+| ------------------- | --------------------------------------------------------------- |
+| `--remove-missing`  | Also remove the terms that exist in Quixam but not in the file. |
+| `--separator <SEP>` | Cell separator of the CSV file (default: comma).                |
 
 - Terms are identified by their external IDs; they are created or updated according to the file.
 - Terms that exist in Quixam but not in the file are kept, unless `--remove-missing` is used; then they are **removed**.
@@ -172,9 +172,9 @@ Steps:
 
 Registers students for the term `<TERM_ID>` (external ID) of the test template `<TEST_ID>`, so they can see the term and enroll in it.
 
-| Option              | Description                                        |
-| ------------------- | -------------------------------------------------- |
-| `--separator <SEP>` | Cell separator of the CSV file (default: comma).   |
+| Option              | Description                                      |
+| ------------------- | ------------------------------------------------ |
+| `--separator <SEP>` | Cell separator of the CSV file (default: comma). |
 
 - The command is incremental: it adds new registrations and updates existing ones; it never removes any (that can be done in the web UI).
 - Students do not need to have an account yet; registrations are paired with accounts by the external ID or the email once the accounts are created.
@@ -249,14 +249,14 @@ Two things cannot be verified by the client and are detected only by Quixam duri
 
 A UTF-8 file with a header line. The cells are separated by commas, unless another separator is set by the `--separator` option. The column names must match exactly; their order is not important.
 
-| Column        | Required    | Description                                                  |
-| ------------- | ----------- | ------------------------------------------------------------ |
-| `externalId`  | yes         | External ID of the term, unique among all terms.             |
-| `location`    | recommended | Room, building, or address.                                  |
-| `scheduledAt` | recommended | Date and time of the term (see below).                       |
-| `supervisors` | recommended | Space-separated emails or external IDs of the supervisors.   |
-| `note_en`     | no          | Note in English.                                             |
-| `note_cs`     | no          | Note in Czech.                                               |
+| Column        | Required    | Description                                                |
+| ------------- | ----------- | ---------------------------------------------------------- |
+| `externalId`  | yes         | External ID of the term, unique among all terms.           |
+| `location`    | recommended | Room, building, or address.                                |
+| `scheduledAt` | recommended | Date and time of the term (see below).                     |
+| `supervisors` | recommended | Space-separated emails or external IDs of the supervisors. |
+| `note_en`     | no          | Note in English.                                           |
+| `note_cs`     | no          | Note in Czech.                                             |
 
 Supported formats of `scheduledAt`:
 
@@ -272,10 +272,10 @@ What is verified: the header and the required column, a non-empty external ID in
 
 A UTF-8 file with a header line. The cells are separated by commas, unless another separator is set by the `--separator` option. Both columns must be present, and every row must have at least one of the values (both are recommended). Other columns are ignored.
 
-| Column       | Description                                           |
-| ------------ | ----------------------------------------------------- |
-| `externalId` | External ID of the student, unique among all users.   |
-| `email`      | Email of the student, unique among all users.         |
+| Column       | Description                                         |
+| ------------ | --------------------------------------------------- |
+| `externalId` | External ID of the student, unique among all users. |
+| `email`      | Email of the student, unique among all users.       |
 
 What is verified: the header and both columns, at least one student, an external ID or an email in every row, and no duplicate external IDs or emails.
 
@@ -283,23 +283,126 @@ What is verified: the header and both columns, at least one student, an external
 
 A list of objects, one for each answer to an open-text question. `download-answers` fills in:
 
-| Key                                      | Description                                      |
-| ---------------------------------------- | ------------------------------------------------ |
-| `id`                                     | Identifier of the answered question (required).  |
-| `userId`                                 | External ID of the student.                      |
-| `questionTemplateId`                     | External ID of the question in the template.     |
-| `questionEn`, `questionCs`               | Text of the question.                            |
-| `answer`                                 | The student's answer.                            |
-| `referenceAnswerEn`, `referenceAnswerCs` | Sample correct answer given by the author.       |
+| Key                                      | Description                                     |
+| ---------------------------------------- | ----------------------------------------------- |
+| `id`                                     | Identifier of the answered question (required). |
+| `userId`                                 | External ID of the student.                     |
+| `questionTemplateId`                     | External ID of the question in the template.    |
+| `questionEn`, `questionCs`               | Text of the question.                           |
+| `answer`                                 | The student's answer.                           |
+| `referenceAnswerEn`, `referenceAnswerCs` | Sample correct answer given by the author.      |
 
 For `grade-answers`, add the grading to each object (all keys are optional):
 
-| Key                            | Description                                                                              |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `correctness`                  | A number from `0.0` (completely wrong) to `1.0` (completely correct).                    |
-| `evaluationEn`, `evaluationCs` | Evaluation text; saved as a private comment (visible only to teachers).                  |
+| Key                            | Description                                                             |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `correctness`                  | A number from `0.0` (completely wrong) to `1.0` (completely correct).   |
+| `evaluationEn`, `evaluationCs` | Evaluation text; saved as a private comment (visible only to teachers). |
 
 What is verified: valid JSON with a list of objects, an `id` in every object, a `correctness` within the range, and textual evaluations.
+
+## Using the library in Python scripts
+
+Everything the `quixam` command does is also available in the `quixam_client` package, which is divided into these modules:
+
+| Module               | Content                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `api.py`             | Client of the Quixam REST API (`ApiClient`) and the data classes it works with (`Term`, `Answer`, `UserRef`). |
+| `parser/`            | Parser of the question files.                                                                                 |
+| `adapter/`           | Loading and verification of the input files and their synchronization with Quixam (uses the API and parser).  |
+| `helpers/`           | Configuration, token file, console output, localized texts, and loading of CSV and JSON files.                |
+| `cli.py`, `login.py` | Implementation of the `quixam` command.                                                                       |
+
+Failures are reported by exceptions. The progress, warnings, and individual errors found in the input files are passed to the standard `logging` module; call `setup_logging(quiet=False, verbose=False)` from `quixam_client.helpers` to print them in the same way as the `quixam` command does.
+
+### API client
+
+The `ApiClient` class is initialized with the base URL of the Quixam instance and an authentication token:
+
+```python
+from pathlib import Path
+
+from quixam_client.api import ApiClient
+from quixam_client.helpers import load_token
+
+token = load_token(Path(".auth-token"))  # the file created by `quixam login`
+api = ApiClient("https://quixam.example.com/", token)
+
+for term in api.get_terms("startrek"):
+    print(term.external_id, term.location, term.scheduled_at)
+```
+
+- If you do not have a token, create the client without it and call `api.login(login, password)`. The client then uses the issued token.
+- `api.refresh_token()` replaces the current token with a new one. The client does not store tokens in any file; use `save_token(path, api.token)` from `quixam_client.helpers` to do that.
+- Each of the other methods performs one API call (e.g., `get_test_structure`, `add_question`, `add_term`, `register_users`, or `grade_answer`). If the call fails, `ApiError` is raised; its `status` attribute holds the HTTP status code (`None` if Quixam has not responded).
+
+### Parser
+
+The `Parser` class converts a question file to a `ParsedQuestion` object. It also processes the includes, snippets, and comments in the file.
+
+```python
+from quixam_client.parser import Parser, ParserError
+
+try:
+    question = Parser().parse_file("startrek/names/picard.md")
+except ParserError as error:
+    print(error)  # the message refers to the file and the line
+else:
+    print(question.type, question.parameters)
+    print(question.title["en"])
+    for index, answer in enumerate(question.answers):
+        print("correct:" if index in question.correct else "wrong:", answer["en"])
+```
+
+- Localized texts (the title, the text, the answers, and the items) are used like dictionaries indexed by the locales (`en` and `cs`). A locale without any text is left out.
+- The parser verifies only the syntax. Whether the parameters and sections match the type of the question is verified by the adapter (see `load_question` below).
+- Warnings are discarded by default. Use `Parser(reporter=LoggerReporter())` to pass them to the `logging` module (both classes are in `quixam_client.parser`).
+
+### Adapter
+
+The adapter connects the local files with the API. The commands described above (except for `quixam login`) are only thin wrappers of its classes and functions. The most important ones, which can be imported directly from `quixam_client.adapter`, are:
+
+| Classes and functions                                            | Exception      | Description                                                                           |
+| ---------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| `Test.load`, `Test.verify`, `Test.upload`                        | `TestError`    | Load a test template, verify its questions, and upload it.                            |
+| `Term.load_terms`, `sync_terms`                                  | `TermError`    | Load terms from a CSV file and synchronize them with Quixam.                          |
+| `Student.load_students`, `register_students`                     | `StudentError` | Load students from a CSV file and register them for a term.                           |
+| `download_answers`, `GradedAnswer.load_answers`, `grade_answers` | `AnswerError`  | Download the answers of a term, load their grading from a JSON file, and upload it.   |
+| `load_question`                                                  | `TestError`    | Parse and verify one question file and prepare the data for `ApiClient.add_question`. |
+
+The functions that communicate with Quixam take an `ApiClient` object as their argument and may also raise `ApiError`. Those that make changes have the `dry_run` parameter, which corresponds to the `--dry-run` option.
+
+The following script creates and updates the terms of a test template in the same way as `quixam sync-terms startrek ./terms.csv`:
+
+```python
+import sys
+from pathlib import Path
+
+from quixam_client.adapter import Term, TermError, sync_terms
+from quixam_client.api import ApiClient, ApiError
+from quixam_client.helpers import ConfigError, load_config, load_token, setup_logging
+
+setup_logging(quiet=False, verbose=False)
+
+try:
+    config = load_config()  # reads ./config.yaml, which must contain the url
+    api = ApiClient(config.url, load_token(config.token_file))
+
+    # load and verify the local file (Quixam is not contacted)
+    terms = Term.load_terms(Path("terms.csv"), config.timezone)
+
+    # compare the terms with those in Quixam and make the changes
+    sync_terms(api, "startrek", terms, dry_run=False, remove=False)
+except (ApiError, ConfigError, TermError) as error:
+    sys.exit(f"Error: {error}")
+```
+
+- Unlike the command, the script does not refresh the stored token, so the token must still be valid (use `quixam login` to get a new one).
+- `remove=True` corresponds to the `--remove-missing` option.
+- The terms do not have to come from a file; you can also create the `Term` objects directly, e.g., `Term(external_id="t1234", location="Aula #1")`. If you set `scheduled_at`, it must be a time-zone aware `datetime`.
+- Do not confuse this class with `quixam_client.api.Term`, which represents a term stored in Quixam (as returned by `ApiClient.get_terms`).
+
+More information can be found in the docstrings of the classes and functions.
 
 ## License
 
